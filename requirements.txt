@@ -1,0 +1,9 @@
+# What the hourly build needs (scripts/build.py). Versions are the ones it was tested with.
+numpy==2.5.5
+xarray==2026.9.0
+dask==2026.11.0
+h5netcdf==1.8.3
+h5py==3.16.0
+pystac-client==0.9.1
+obstore==0.12.1
+obspec-utils==0.9.0

@@ -1,0 +1,88 @@
+name: Update Nested-EAGLE page
+
+# Every hour: ask Planetary Computer for the newest Nested-EAGLE CONUS run, compare it with the
+# run the live page shows, and rebuild and redeploy the page only when there is a newer one.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:        # "Run workflow" button: always rebuilds
+  push:
+    branches: [main]        # a change to the page or scripts: always rebuilds
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write            # only for the daily keep-alive step below
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.build.outputs.built }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Is there a newer run?
+        id: check
+        run: |
+          newest=$(curl -sf -X POST -H 'Content-Type: application/json' \
+            -d '{"collections":["nested-eagle-conus"],"limit":1,"sortby":[{"field":"datetime","direction":"desc"}]}' \
+            https://planetarycomputer.microsoft.com/api/stac/v1/search | jq -r '.features[0].id // empty')
+          live=$(curl -sf "${{ steps.pages.outputs.base_url }}/data/meta.json" | jq -r '.id // empty' || true)
+          echo "newest run: ${newest:-unknown}; live page: ${live:-none}"
+          if [ "${{ github.event_name }}" = "schedule" ] && { [ -z "$newest" ] || [ "$newest" = "$live" ]; }; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.check.outputs.skip == 'false'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - if: steps.check.outputs.skip == 'false'
+        run: pip install -r requirements.txt
+
+      - id: build
+        if: steps.check.outputs.skip == 'false'
+        run: |
+          python scripts/build.py --site site
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - if: steps.build.outputs.built == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      # GitHub pauses scheduled workflows after 60 days without repository activity.
+      # Re-enabling this workflow once a day resets that clock.
+      - name: Keep the schedule alive
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "00" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/update.yml/enable" && echo "schedule kept alive"
+          fi
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.built == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

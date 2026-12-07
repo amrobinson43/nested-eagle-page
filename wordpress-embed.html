@@ -1,0 +1,15 @@
+<!-- Paste into a WordPress "Custom HTML" block. Replace both PAGES_URL (the GitHub Pages address, no trailing slash). -->
+<iframe id="nested-eagle-frame"
+  src="PAGES_URL/?theme=light"
+  title="Nested-EAGLE latest forecast: 2 m temperature and precipitation for the continental United States"
+  style="display:block;width:100%;height:1500px;border:0"
+  loading="lazy"></iframe>
+<script>
+  // Lets the map page set the frame's height so the WordPress page has no inner scroll bar.
+  window.addEventListener("message", function (e) {
+    if (e.origin !== new URL("PAGES_URL").origin) return;
+    if (!e.data || e.data.type !== "nested-eagle-height") return;
+    var f = document.getElementById("nested-eagle-frame");
+    if (f) f.style.height = e.data.height + "px";
+  });
+</script>

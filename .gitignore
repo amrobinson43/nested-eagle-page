@@ -1,0 +1,5 @@
+# made by scripts/build.py on every run; never committed
+site/data/*.u8.gz
+site/data/meta.json
+__pycache__/
+.venv/

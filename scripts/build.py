@@ -1,0 +1,83 @@
+"""Build the page's forecast data from the newest Nested-EAGLE CONUS run.
+
+Writes into site/data/:
+  t2m.u8.gz  gzip of uint8 [time][row][col]; code = round(degF + 60), 255 = missing
+  tp.u8.gz   gzip of uint8 [time][row][col]; code = round(sqrt(mm) * 30), 255 = missing
+  meta.json  run id, start time, valid times, build time, file sizes
+Row 0 is the north edge. The map outlines, lower-48 mask and cities are in site/data/geo.json,
+made once by make_geo.py; this script checks the run is on the same grid.
+
+usage: python scripts/build.py [--site site] [--if-newer-than RUN_ID]
+"""
+import argparse, datetime as dt, gzip, json, os, sys
+
+import numpy as np
+import pystac_client
+import xarray as xr
+from obspec_utils.readers import BlockStoreReader
+from obstore.store import HTTPStore
+
+STAC = "https://planetarycomputer.microsoft.com/api/stac/v1"
+COLLECTION = "nested-eagle-conus"
+VARS = ["2m_temperature", "total_precipitation_6hr"]
+
+
+def newest_item():
+    cat = pystac_client.Client.open(STAC, parameters={"sign": "true"})  # the API returns signed asset URLs
+    return next(iter(cat.search(collections=[COLLECTION], sortby="-datetime", max_items=1).items()))
+
+
+def open_run(item, variables, load=True):
+    """Read only the named variables of one run; the file is about 5 GB, these are about 130 MB."""
+    with BlockStoreReader(HTTPStore.from_url(item.assets["conus"].href), "") as f, \
+            xr.open_dataset(f, engine="h5netcdf", chunks={}) as ds:
+        sub = ds[variables]
+        return sub.load() if load else sub.compute()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--site", default="site")
+    ap.add_argument("--if-newer-than", default="", help="exit without building if the newest run has this id")
+    a = ap.parse_args()
+    out = os.path.join(a.site, "data")
+
+    item = newest_item()
+    print("newest run:", item.id)
+    if item.id == a.if_newer_than:
+        print("already built; nothing to do")
+        return
+    ds = open_run(item, VARS)
+
+    geo = json.load(open(os.path.join(out, "geo.json")))
+    x, y = ds.x.values, ds.y.values
+    if (len(x), len(y)) != (geo["nx"], geo["ny"]) or abs(x[0] - geo["grid"]["x0"]) > 1 or abs(y[-1] - geo["grid"]["ytop"]) > 1:
+        sys.exit("The model grid changed: rerun scripts/make_geo.py and commit site/data/geo.json")
+
+    t = ds["2m_temperature"].values[:, ::-1, :]
+    p = ds["total_precipitation_6hr"].values[:, ::-1, :]
+    F = (t - 273.15) * 9 / 5 + 32
+    codes = {
+        "t2m": np.where(np.isnan(F), 255, np.clip(np.round(F + 60), 0, 254)).astype(np.uint8),
+        "tp": np.where(np.isnan(p), 255, np.clip(np.round(np.sqrt(np.maximum(p, 0)) * 30), 0, 254)).astype(np.uint8),
+    }
+    sizes = {}
+    for name, arr in codes.items():
+        path = os.path.join(out, f"{name}.u8.gz")
+        with open(path, "wb") as fh:
+            fh.write(gzip.compress(arr.tobytes(), 9))
+        sizes[name] = os.path.getsize(path)
+
+    meta = {
+        "id": item.id,
+        "init": item.properties["start_datetime"][:19] + "Z",
+        "times": [str(v)[:19] + "Z" for v in ds.time.values],
+        "built": dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%MZ"),
+        "sizes": sizes,
+    }
+    json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
+    print(f"built {item.id}: {len(meta['times'])} times, {sum(sizes.values()) / 1e6:.1f} MB")
+
+
+if __name__ == "__main__":
+    main()
