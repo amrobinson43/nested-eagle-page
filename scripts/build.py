@@ -3,6 +3,7 @@
 Writes into site/data/:
   t2m.u8.gz  gzip of uint8 [time][row][col]; code = round(degF + 60), 255 = missing
   tp.u8.gz   gzip of uint8 [time][row][col]; code = round(sqrt(mm) * 30), 255 = missing
+  z500.u8.gz gzip of uint8 [time][row][col]; 500 mb height, code = round((m - 4600) / 6), 255 = missing
   meta.json  run id, start time, valid times, build time, file sizes
 Row 0 is the north edge. The map outlines, lower-48 mask and cities are in site/data/geo.json,
 made once by make_geo.py; this script checks the run is on the same grid.
@@ -27,11 +28,14 @@ def newest_item():
     return next(iter(cat.search(collections=[COLLECTION], sortby="-datetime", max_items=1).items()))
 
 
-def open_run(item, variables, load=True):
-    """Read only the named variables of one run; the file is about 5 GB, these are about 130 MB."""
+def open_run(item, variables, load=True, z500=False):
+    """Read only the named variables of one run (the file is about 5 GB, these are about 130 MB),
+    plus the 500 mb height if asked (about 70 MB more: the file stores each level separately)."""
     with BlockStoreReader(HTTPStore.from_url(item.assets["conus"].href), "") as f, \
             xr.open_dataset(f, engine="h5netcdf", chunks={}) as ds:
         sub = ds[variables]
+        if z500:
+            sub = sub.assign(z500=ds["geopotential_height"].sel(level=500, drop=True))
         return sub.load() if load else sub.compute()
 
 
@@ -47,7 +51,7 @@ def main():
     if item.id == a.if_newer_than:
         print("already built; nothing to do")
         return
-    ds = open_run(item, VARS)
+    ds = open_run(item, VARS, z500=True)
 
     geo = json.load(open(os.path.join(out, "geo.json")))
     x, y = ds.x.values, ds.y.values
@@ -56,10 +60,12 @@ def main():
 
     t = ds["2m_temperature"].values[:, ::-1, :]
     p = ds["total_precipitation_6hr"].values[:, ::-1, :]
+    z = ds["z500"].values[:, ::-1, :]
     F = (t - 273.15) * 9 / 5 + 32
     codes = {
         "t2m": np.where(np.isnan(F), 255, np.clip(np.round(F + 60), 0, 254)).astype(np.uint8),
         "tp": np.where(np.isnan(p), 255, np.clip(np.round(np.sqrt(np.maximum(p, 0)) * 30), 0, 254)).astype(np.uint8),
+        "z500": np.where(np.isnan(z), 255, np.clip(np.round((z - 4600) / 6), 0, 254)).astype(np.uint8),
     }
     sizes = {}
     for name, arr in codes.items():

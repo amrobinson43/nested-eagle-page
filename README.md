@@ -1,12 +1,12 @@
 # Nested-EAGLE latest run: web map
 
 An interactive map of the newest NOAA Nested-EAGLE CONUS forecast (experimental AI model, 6 km):
-2 m temperature and precipitation every 6 hours out to 240 hours, with point forecasts and a city table.
+2 m temperature, precipitation and 500 mb height every 6 hours out to 240 hours, with point forecasts and a city table.
 The map zooms (scroll, pinch, double-click or the + and − buttons) and pans by dragging, and an address
 search jumps to any place on the map.
 
 A GitHub Action checks Planetary Computer every hour. When a newer run is out, it downloads that run's
-two fields (about 130 MB read, about 20 seconds), packs them into `site/data/` (about 7 MB) and redeploys
+three fields (about 200 MB read, about 25 seconds), packs them into `site/data/` (about 10 MB) and redeploys
 the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows the page in a frame.
 
 ## Files
@@ -15,7 +15,7 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 |---|---|
 | `site/index.html` | The page. Loads only its own files: no fonts, scripts or trackers from other sites. |
 | `site/data/geo.json` | Map outlines, lower-48 mask and city grid squares. Made once by `scripts/make_geo.py`; committed. |
-| `site/data/meta.json`, `*.u8.gz` | The current run. Made by `scripts/build.py` on every update; not committed. |
+| `site/data/meta.json`, `*.u8.gz` | The current run (`z500.u8.gz` is fetched only when a visitor opens the 500 mb view). Made by `scripts/build.py` on every update; not committed. |
 | `scripts/build.py` | Finds the newest run and writes the data files. |
 | `scripts/make_geo.py` | One-time outline builder (needs `cartopy shapely` too). Rerun only if the model grid changes; `build.py` stops with a message if it does. |
 | `.github/workflows/update.yml` | The hourly job. |
@@ -56,4 +56,5 @@ cd site && python -m http.server 8000     # then open http://localhost:8000
 - GitHub pauses scheduled workflows after 60 days without repository activity. The workflow re-enables
   itself once a day to prevent that; if it is ever paused anyway, use **Actions → Enable workflow**.
 - Actions minutes: unlimited for a public repository; about 1,000 a month for a private one.
-- Temperature is stored to the nearest 1 °F; precipitation on a square-root scale (finer for small amounts).
+- Temperature is stored to the nearest 1 °F; precipitation on a square-root scale (finer for small amounts);
+  500 mb height to the nearest 6 m. The page contours heights every 60 m on a smoothed half-resolution copy.
