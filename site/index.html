@@ -38,7 +38,7 @@ h1{color:var(--head);font-size:clamp(28px,3.6vw,40px);font-weight:600;line-heigh
 .map .city{fill:var(--bg);stroke:var(--head);stroke-width:1.4;vector-effect:non-scaling-stroke}
 .map .pick{fill:none;stroke:var(--ink);stroke-width:2;vector-effect:non-scaling-stroke}
 .tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--head);border-left-width:3px;padding:4px 8px;font-size:13px;line-height:1.3;white-space:nowrap;display:none;box-shadow:0 2px 6px #0002}
-.load{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--mute);font-size:15px;background:var(--mapbase)}
+.load{position:absolute;inset:0;z-index:3;display:grid;place-content:center;text-align:center;color:var(--mute);font-size:15px;background:var(--mapbase)}
 .load i{display:block;width:220px;height:6px;background:var(--rule);margin:10px auto 0}.load i u{display:block;height:100%;width:0;background:var(--blue)}
 .legend{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mute)}
 .bar{flex:1;position:relative;height:30px}
@@ -78,7 +78,22 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--panel)}tbody tr.on{backg
 .notes{font-size:14px;color:var(--mute);columns:2 22em;column-gap:32px}
 .notes p{margin:0 0 10px;break-inside:avoid}
 a{color:var(--link)}
-@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.time{flex-wrap:wrap}.time input{flex:1 1 calc(100% - 60px)}.when{min-width:0;flex:1 1 100%}.bar.steps span:nth-of-type(even){display:none}h3{font-size:24px}}
+.find{display:flex;margin:0 0 4px}
+.find input{flex:1;font:inherit;font-size:16px;min-height:44px;padding:0 12px;border:1px solid var(--blue);border-right:0;border-radius:0;background:var(--bg);color:var(--ink)}
+.find input:focus-visible{outline:2px solid var(--head);outline-offset:-2px}
+.find button{font:inherit;font-size:15px;font-weight:600;min-height:44px;padding:0 18px;border:0;border-radius:0;background:var(--blue);color:#fff;cursor:pointer}
+.find button:hover{background:var(--navy)}.find button:disabled{opacity:.6;cursor:default}
+.fmsg{font-size:13px;color:var(--mute);margin:0 0 8px;min-height:1.55em}
+.fmsg button{all:unset;color:var(--link);text-decoration:underline;cursor:pointer}.fmsg button:focus-visible{outline:2px solid var(--head)}
+.zoom{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;border:1px solid var(--head);background:var(--bg)}
+.zoom button{width:40px;height:40px;border:0;border-radius:0;background:var(--bg);color:var(--head);font:600 22px/1 inherit;cursor:pointer;display:grid;place-content:center}
+.zoom button+button{border-top:1px solid var(--rule)}.zoom button:hover:not(:disabled){background:var(--panel)}
+.zoom button:disabled{color:var(--rule);cursor:default}.zoom button:focus-visible{outline:2px solid var(--head);outline-offset:-3px}
+.map .zoom svg{position:static;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.map canvas.grab{cursor:grab}.map canvas.grabbing{cursor:grabbing}
+.map .clabel{font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-linejoin:round}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.time{flex-wrap:wrap}.time input{flex:1 1 calc(100% - 60px)}.when{min-width:0;flex:1 1 100%}.bar.steps span:nth-of-type(even){display:none}.zoom button{width:36px;height:36px}h3{font-size:24px}}
 </style>
 </head>
 <body>
@@ -90,9 +105,16 @@ a{color:var(--link)}
 <main class="band" style="padding-top:0">
 <div class="main">
 <section>
+<form class="find" id="find" role="search">
+<label for="q" class="vh">Find an address, city or ZIP code</label>
+<input id="q" type="search" placeholder="Find an address, city or ZIP code" enterkeyhint="search">
+<button type="submit" id="qgo">Search</button>
+</form>
+<p class="fmsg" id="fmsg" aria-live="polite">Scroll or pinch on the map to zoom in and out; drag to move around.</p>
 <div class="map" id="map">
 <canvas id="cv"></canvas>
 <svg id="ov" preserveAspectRatio="none"></svg>
+<div class="zoom" role="group" aria-label="Map zoom"><button id="z-in" type="button" aria-label="Zoom in" title="Zoom in">+</button><button id="z-out" type="button" aria-label="Zoom out" title="Zoom out">−</button><button id="z-all" type="button" aria-label="Show the whole map" title="Show the whole map"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M2 7V2h5M11 2h5v5M16 11v5h-5M7 16H2v-5"/></svg></button></div>
 <div class="tip" id="tip"></div>
 <div class="load" id="load"><span id="loadtxt">Loading map outlines…</span><i><u id="loadbar"></u></i></div>
 </div>
@@ -129,6 +151,7 @@ a{color:var(--link)}
 <p>Source: NOAA's experimental Nested-EAGLE AI model, CONUS nest at 6 km, from the Microsoft Planetary Computer collection nested-eagle-conus. This is a research model, not an official forecast; official forecasts are at <a href="https://www.weather.gov" target="_blank" rel="noopener">weather.gov</a>.</p>
 <p id="snap">This page updates itself: it checks every hour for a new run, and Nested-EAGLE makes one every 6 hours.</p>
 <p>Precipitation is liquid-equivalent and includes melted snow and ice. 6-hour amounts are totals for the 6 hours ending at the selected time; none is shown at hour 0. Temperatures are rounded to 1 °F. Summary figures cover the lower 48 only; the map also shows nearby Canada, Mexico and ocean.</p>
+<p>Address searches are sent to OpenStreetMap’s Nominatim service to find the location; results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
 <p>Point values are for the 6 km grid square containing the point, so mountain and coastal spots can differ from local observations.</p>
 </footer>
 <script>
@@ -155,13 +178,28 @@ async function getJSON(url){const res=await fetch(url,{cache:'no-cache'});if(!re
 async function getBytes(url,label,size){const res=await fetch(url);if(!res.ok)throw new Error(`${url}: ${res.status}`);const rd=res.body.getReader(),parts=[];let got=0;for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;if(size){$('loadtxt').textContent=`${label}: ${(got/1e6).toFixed(1)} of ${(size/1e6).toFixed(1)} MB`;$('loadbar').style.width=Math.min(100,got/size*100)+'%'}}const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length}return all}
 const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u};
 async function gunzip(u){if(!(u[0]===0x1f&&u[1]===0x8b))return u;if(!('DecompressionStream' in window))throw new Error('this browser is too old to unpack the data; please update it');const st=new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(st).arrayBuffer())}
-const cv=$('cv'),ctx=cv.getContext('2d');let img;
+const cv=$('cv'),ctx=cv.getContext('2d'),src=document.createElement('canvas'),sctx=src.getContext('2d');let img;
+const V={z:1,x:0,y:0},ZMAX=16;// zoom, and the view's top-left corner in grid squares
+function clampV(){const w=NX/V.z,h=NY/V.z;V.x=Math.max(0,Math.min(NX-w,V.x));V.y=Math.max(0,Math.min(NY-h,V.y))}
+function zoomAt(z,gc,gr,fx=.5,fy=.5){V.z=Math.max(1,Math.min(ZMAX,z));V.x=gc-fx*NX/V.z;V.y=gr-fy*NY/V.z;clampV();draw()}
+function zoomBy(f,fx=.5,fy=.5){zoomAt(V.z*f,V.x+fx*NX/V.z,V.y+fy*NY/V.z,fx,fy)}
+function ensureIn(gc,gr){const w=NX/V.z,h=NY/V.z,m=.1;if(gc<V.x+w*m||gc>V.x+w*(1-m)||gr<V.y+h*m||gr>V.y+h*(1-m))zoomAt(V.z,gc,gr)}
+function draw(){if(!NX)return;const b=cv.getBoundingClientRect();if(!b.width)return;const dpr=window.devicePixelRatio||1,W=Math.round(b.width*dpr),H=Math.round(b.height*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
+ const w=NX/V.z,h=NY/V.z,k=w/b.width;ctx.imageSmoothingEnabled=W/w<3;ctx.clearRect(0,0,W,H);ctx.drawImage(src,V.x,V.y,w,h,0,0,W,H);
+ const ov=$('ov');ov.setAttribute('viewBox',`${V.x} ${V.y} ${w} ${h}`);
+ ov.querySelectorAll('.city').forEach(e=>e.setAttribute('r',Math.min(5,2.8+V.z*.35)*k));
+ ov.querySelectorAll('.clabel').forEach(e=>{e.style.display=V.z>=2?'':'none';e.setAttribute('x',+e.dataset.c+.5+7*k);e.setAttribute('y',+e.dataset.r+.5+4*k);e.setAttribute('font-size',12*k);e.setAttribute('stroke-width',3*k)});
+ const pk=ov.querySelector('.pick');if(pk)pk.setAttribute('r',8*k);
+ $('z-in').disabled=V.z>=ZMAX;$('z-out').disabled=$('z-all').disabled=V.z<=1;
+ cv.style.touchAction=V.z>1?'none':'pan-y';cv.classList.toggle('grab',V.z>1)}
+new ResizeObserver(()=>draw()).observe($('map'));
+function toCell(la,lo){const g=M.grid,d=Math.PI/180,n=Math.sin(g.lat1*d),F=Math.cos(g.lat1*d)*Math.tan(Math.PI/4+g.lat1*d/2)**n/n,rho0=g.R*F/Math.tan(Math.PI/4+g.lat0*d/2)**n,rho=g.R*F/Math.tan(Math.PI/4+la*d/2)**n,th=n*(lo-g.lon0)*d;return[(rho*Math.sin(th)-g.x0)/g.dx,(g.ytop-(rho0-rho*Math.cos(th)))/g.dy]}
 function baseRGB(){const s=getComputedStyle($('map')).backgroundColor.match(/\d+/g);return s?s.slice(0,3).map(Number):[232,235,238]}
 function accumulate(k){if(accK===k)return acc;const N=NX*NY;if(!acc||k<accK){acc=new Float32Array(N);accK=0}for(let t=accK+1;t<=k;t++){const off=t*N;for(let i=0;i<N;i++){const c=PC[off+i];if(c!==255)acc[i]+=mmOf(c)}}accK=k;return acc}
 function render(){if(!TC)return;const N=NX*NY,d=img.data,k=S.k,base=baseRGB();
  if(S.mode==='t'){const off=k*N;for(let i=0;i<N;i++){const c=TC[off+i],j=i*4;if(c===255){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{d[j]=tLUT[c*3];d[j+1]=tLUT[c*3+1];d[j+2]=tLUT[c*3+2]}d[j+3]=255}}
  else if(PC){const a=S.mode==='a'?accumulate(k):null,off=k*N;for(let i=0;i<N;i++){const b=a?pBin(a[i]/25.4):pLUT[PC[off+i]],j=i*4,col=b<0?base:PRGB[b];d[j]=col[0];d[j+1]=col[1];d[j+2]=col[2];d[j+3]=255}}
- ctx.putImageData(img,0,0);stats();legend();table();side();when();postH()}
+ sctx.putImageData(img,0,0);draw();stats();legend();table();side();when();postH()}
 function valAt(i,k=S.k){const N=NX*NY;if(S.mode==='t'){const c=TC[k*N+i];return c===255?null:c-60}if(!PC)return null;if(S.mode==='a'){if(k===0)return 0;return accumulate(k)[i]}const c=PC[k*N+i];return c===255?null:mmOf(c)}
 const fmtV=v=>v==null?'—':S.mode==='t'?fmtT(v):fmtP(v);
 function stats(){const N=NX*NY,off=S.k*N;let lo=1e9,hi=-1e9,li=0,hiI=0,wet=0,wmax=-1,wi=0;const a=S.mode==='a'&&PC?accumulate(S.k):null;
@@ -175,7 +213,7 @@ $('figs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&
 function legend(){const bar=$('bar');if(S.mode==='t'){const lo=-40,hi=115,pc=f=>((f-lo)/(hi-lo)*100).toFixed(2)+'%';bar.className='bar';bar.innerHTML=`<div style="background:linear-gradient(90deg,${T_STOPS.map(([f,c])=>`${c} ${pc(f)}`).join(',')})"></div>`+(S.si?[-40,-30,-20,-10,0,10,20,30,40]:[-40,-20,0,20,32,50,70,90,110]).map(v=>{const f=S.si?v*9/5+32:v;return f<lo||f>hi?'':`<span style="left:${pc(f)}">${v}</span>`}).join('');$('lunit').textContent=S.si?'°C':'°F'}
  else{bar.className='bar steps';const lab=S.si?P_BINS.map(v=>v*25.4<1?(v*25.4).toFixed(2).replace(/0$/,''):Math.round(v*25.4)):P_BINS;bar.innerHTML=`<div>${P_COLS.map(c=>`<s style="background:${c}"></s>`).join('')}</div>`+lab.map((v,i)=>`<span style="left:${(i/P_COLS.length*100).toFixed(2)}%">${v}</span>`).join('');$('lunit').textContent=S.si?'mm':'in'}}
 function when(){const t=new Date(M.times[S.k]);const loc=t.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});const z=M.times[S.k].slice(11,13);$('when').innerHTML=`<b>${esc(loc)}</b><span>Forecast hour ${S.k*6} · ${z}Z${S.mode==='a'&&S.k?` · total since run start`:''}</span>`}
-function pick(c,r,name,ll){S.pt={c,r,name,ll};const g=$('ov').querySelector('.pick');g.setAttribute('cx',c+.5);g.setAttribute('cy',r+.5);g.style.display='';side();table()}
+function pick(c,r,name,ll,pos){S.pt={c,r,name,ll};const[pc,pr]=pos||[c,r],g=$('ov').querySelector('.pick');g.setAttribute('cx',pc+.5);g.setAttribute('cy',pr+.5);g.style.display='';ensureIn(pc+.5,pr+.5);side();table()}
 function series(i){const N=NX*NY,t=[],p=[];for(let k=0;k<M.times.length;k++){const c=TC[k*N+i];t.push(c===255?null:c-60);if(PC){const q=PC[k*N+i];p.push(q===255?null:mmOf(q))}}return{t,p}}
 function side(){if(!S.pt||!TC)return;const{c,r,name,ll}=S.pt,i=r*NX+c,[la,lo]=ll||lcc(c,r);$('pname').textContent=name||'Selected point';$('pll').textContent=fmtLL(la,lo);$('pnow').textContent=fmtV(valAt(i));
  const s=series(i),tv=s.t.filter(v=>v!=null),tot=s.p.reduce((a,v)=>a+(v||0),0);$('pfacts').innerHTML=`<div>10-day low<b>${fmtT(Math.min(...tv))}</b></div><div>10-day high<b>${fmtT(Math.max(...tv))}</b></div><div>10-day precip<b>${PC?esc(fmtP(tot)):'…'}</b></div>`;S.ser=s;drawMG()}
@@ -203,24 +241,59 @@ const setMode=m=>{S.mode=m;['t','p','a'].forEach(x=>$('m-'+x).setAttribute('aria
 const setU=si=>{S.si=si;$('u-us').setAttribute('aria-pressed',!si);$('u-si').setAttribute('aria-pressed',si);render()};
 $('u-us').addEventListener('click',()=>setU(false));$('u-si').addEventListener('click',()=>setU(true));
 $('play').addEventListener('click',()=>{if(S.playing){clearInterval(S.playing);S.playing=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Play');return}$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause');S.playing=setInterval(()=>setK((S.k+1)%M.times.length),650)});
-function cellFromEvent(e){const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*NX,(e.clientY-r.top)/r.height*NY]}
-cv.addEventListener('pointermove',e=>{if(!TC)return;const[c,r]=cellFromEvent(e);if(c<0||r<0||c>=NX||r>=NY)return;const i=Math.floor(r)*NX+Math.floor(c),[la,lo]=lcc(c-.5,r-.5),tip=$('tip'),mr=$('map').getBoundingClientRect();tip.innerHTML=`<b>${esc(fmtV(valAt(i)))}</b><br>${esc(fmtLL(la,lo))}`;tip.style.display='block';const x=e.clientX-mr.left,y=e.clientY-mr.top;tip.style.left=Math.min(x+12,mr.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,y-tip.offsetHeight-10)+'px'});
+function cellFromEvent(e){const r=cv.getBoundingClientRect();return[V.x+(e.clientX-r.left)/r.width*NX/V.z,V.y+(e.clientY-r.top)/r.height*NY/V.z]}
+function hover(e){if(!TC)return;const[c,r]=cellFromEvent(e);if(c<0||r<0||c>=NX||r>=NY)return;const i=Math.floor(r)*NX+Math.floor(c),[la,lo]=lcc(c-.5,r-.5),tip=$('tip'),mr=$('map').getBoundingClientRect();tip.innerHTML=`<b>${esc(fmtV(valAt(i)))}</b><br>${esc(fmtLL(la,lo))}`;tip.style.display='block';const x=e.clientX-mr.left,y=e.clientY-mr.top;tip.style.left=Math.min(x+12,mr.width-tip.offsetWidth-4)+'px';tip.style.top=Math.max(4,y-tip.offsetHeight-10)+'px'}
 cv.addEventListener('pointerleave',()=>$('tip').style.display='none');
-cv.addEventListener('click',e=>{const[c,r]=cellFromEvent(e);pick(Math.floor(c),Math.floor(r),null)});
+// pointer: tap or click picks a point; drag pans; two fingers pinch; wheel and double-click zoom
+const P=new Map();let drag=null,moved=false,pinch=null;
+const frac=(x,y)=>{const r=cv.getBoundingClientRect();return[(x-r.left)/r.width,(y-r.top)/r.height]};
+function startPinch(){const[a,b]=[...P.values()],[fx,fy]=frac((a.x+b.x)/2,(a.y+b.y)/2);pinch={d:Math.hypot(a.x-b.x,a.y-b.y)||1,z:V.z,gc:V.x+fx*NX/V.z,gr:V.y+fy*NY/V.z};drag=null;moved=true}
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});try{cv.setPointerCapture(e.pointerId)}catch{}
+ if(P.size===1){moved=false;drag={x:e.clientX,y:e.clientY,vx:V.x,vy:V.y}}else if(P.size===2)startPinch()});
+cv.addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p){if(e.pointerType==='mouse')hover(e);return}p.x=e.clientX;p.y=e.clientY;
+ if(pinch&&P.size===2){const[a,b]=[...P.values()],[fx,fy]=frac((a.x+b.x)/2,(a.y+b.y)/2);zoomAt(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d,pinch.gc,pinch.gr,fx,fy);return}
+ if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!moved&&Math.hypot(dx,dy)>4)moved=true;
+ if(moved&&V.z>1){const r=cv.getBoundingClientRect();V.x=drag.vx-dx/r.width*NX/V.z;V.y=drag.vy-dy/r.height*NY/V.z;clampV();draw();cv.classList.add('grabbing');$('tip').style.display='none'}
+ else if(e.pointerType==='mouse')hover(e)});
+function endPtr(e,cancel){if(!P.has(e.pointerId))return;P.delete(e.pointerId);cv.classList.remove('grabbing');
+ if(P.size===1){pinch=null;const[q]=[...P.values()];drag={x:q.x,y:q.y,vx:V.x,vy:V.y};return}
+ if(P.size===0){if(!cancel&&!moved&&!pinch&&TC){const[c,r]=cellFromEvent(e);if(c>=0&&r>=0&&c<NX&&r<NY)pick(Math.floor(c),Math.floor(r),null,lcc(c-.5,r-.5),[c-.5,r-.5])}pinch=null;drag=null}}
+cv.addEventListener('pointerup',e=>endPtr(e,false));cv.addEventListener('pointercancel',e=>endPtr(e,true));
+cv.addEventListener('wheel',e=>{const dy=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?400:1);if(!dy||(dy>0&&V.z<=1)||(dy<0&&V.z>=ZMAX))return;e.preventDefault();const[fx,fy]=frac(e.clientX,e.clientY);zoomBy(Math.exp(-dy*(e.ctrlKey?.01:.002)),fx,fy)},{passive:false});
+cv.addEventListener('dblclick',e=>{e.preventDefault();const[fx,fy]=frac(e.clientX,e.clientY);zoomBy(2,fx,fy)});
+$('z-in').addEventListener('click',()=>zoomBy(2));$('z-out').addEventListener('click',()=>zoomBy(.5));$('z-all').addEventListener('click',()=>zoomAt(1,0,0,0,0));
+// address search (OpenStreetMap Nominatim); "lat, lon" is handled here without a search
+const OSM='Results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.';
+function place(la,lo,name){const[c,r]=toCell(la,lo);if(!(c>=-.5&&r>=-.5&&c<NX-.5&&r<NY-.5))return false;pick(Math.floor(c+.5),Math.floor(r+.5),name,[la,lo],[c,r]);zoomAt(Math.max(V.z,6),c+.5,r+.5);return true}
+const shortName=h=>{const a=h.address||{},road=[a.house_number,a.road].filter(Boolean).join(' '),town=a.city||a.town||a.village||a.hamlet||a.suburb||a.county||'';
+ return[h.name&&h.name!==a.road&&h.name!==town?h.name:'',road,town,a.state].filter((v,i,s)=>v&&s.indexOf(v)===i).slice(0,3).join(', ')||h.display_name.split(', ').slice(0,2).join(', ')};
+function showHit(H,i){const h=H[i];place(h.la,h.lo,h.name);const o=H.map((x,j)=>j).filter(j=>j!==i).slice(0,3);
+ $('fmsg').innerHTML=`Showing ${esc(h.full)}. `+(o.length?`Or: ${o.map(j=>`<button type="button" data-j="${j}">${esc(H[j].name)}</button>`).join(' · ')}. `:'')+OSM;
+ $('fmsg').onclick=e=>{const b=e.target.closest('button');if(b)showHit(H,+b.dataset.j)}}
+let qN=0;
+$('find').addEventListener('submit',async e=>{e.preventDefault();const q=$('q').value.trim(),msg=$('fmsg');if(!q)return;if(!TC){msg.textContent='The map is still loading; try again in a moment.';return}msg.onclick=null;
+ const m=q.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+ if(m){const la=+m[1],lo=+m[2];msg.textContent=place(la,lo,fmtLL(la,lo))?`Showing ${fmtLL(la,lo)}.`:'That point is outside the map.';return}
+ const n=++qN;msg.textContent='Searching…';$('qgo').disabled=true;
+ try{const res=await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=6&countrycodes=us,ca,mx&accept-language=en&q=${encodeURIComponent(q)}`);if(!res.ok)throw new Error(res.status);const js=await res.json();if(n!==qN)return;
+  const H=js.map(h=>({la:+h.lat,lo:+h.lon,full:h.display_name.replace(/, United States$/,''),name:shortName(h)})).filter(h=>{const[c,r]=toCell(h.la,h.lo);return c>=-.5&&r>=-.5&&c<NX-.5&&r<NY-.5});
+  if(!H.length){msg.textContent=`No match for “${q}” on this map. Try adding the city and state, or a ZIP code.`;return}showHit(H,0)}
+ catch(err){if(n===qN)msg.textContent='Address search isn’t available right now. You can still type a latitude and longitude, like 35.23, -80.84.'}
+ finally{if(n===qN)$('qgo').disabled=false}});
 new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
 function postH(){if(window.parent!==window)window.parent.postMessage({type:'nested-eagle-height',height:Math.ceil(document.body.getBoundingClientRect().height)},'*')}
 const roH=new ResizeObserver(postH);roH.observe(document.body);window.addEventListener('load',postH);
 (async()=>{try{
- const[geo,meta]=await Promise.all([getJSON('data/geo.json'),getJSON('data/meta.json')]);M={...geo,...meta};NX=M.nx;NY=M.ny;cv.width=NX;cv.height=NY;img=ctx.createImageData(NX,NY);
+ const[geo,meta]=await Promise.all([getJSON('data/geo.json'),getJSON('data/meta.json')]);M={...geo,...meta};NX=M.nx;NY=M.ny;src.width=NX;src.height=NY;img=sctx.createImageData(NX,NY);
  const init=new Date(M.init),built=new Date(M.built);$('hr').max=M.times.length-1;
  $('runline').textContent=`Run started ${init.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}, ${M.init.slice(11,13)}Z · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`;
  const age=Math.round((Date.now()-init)/36e5);$('snap').textContent=`Showing run ${M.id}, which started ${age} hours ago; added here ${built.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}. The page checks every hour for a newer run; Nested-EAGLE makes one every 6 hours and each takes several hours to be published.`;
  $('ov').setAttribute('viewBox',`0 0 ${NX} ${NY}`);
- $('ov').innerHTML=`<path class="states" d="${M.outlines.states}"/><path class="lakes" d="${M.outlines.lakes}"/><path class="nations" d="${M.outlines.nations}"/><path class="coast" d="${M.outlines.coast}"/>`+M.cities.map(c=>`<circle class="city" cx="${c.c+.5}" cy="${c.r+.5}" r="3.5"><title>${esc(c.name)}</title></circle>`).join('')+`<circle class="pick" r="8" style="display:none"/>`;
+ $('ov').innerHTML=`<path class="states" d="${M.outlines.states}"/><path class="lakes" d="${M.outlines.lakes}"/><path class="nations" d="${M.outlines.nations}"/><path class="coast" d="${M.outlines.coast}"/>`+M.cities.map(c=>`<circle class="city" cx="${c.c+.5}" cy="${c.r+.5}" r="3.5"><title>${esc(c.name)}</title></circle><text class="clabel" data-c="${c.c}" data-r="${c.r}">${esc(c.name)}</text>`).join('')+`<circle class="pick" r="8" style="display:none"/>`;
  const mb=await gunzip(b64(M.mask)),mk=[];for(let i=0;i<NX*NY;i++)if(mb[i>>3]&(128>>(i&7)))mk.push(i);US=Uint32Array.from(mk);
  TC=await gunzip(await getBytes(`data/t2m.u8.gz?v=${encodeURIComponent(M.id)}`,'Temperature',M.sizes.t2m));
- $('load').style.display='none';const ch=M.cities.find(c=>c.name==='Chicago')||M.cities[0];pick(ch.ci,ch.ri,ch.name,[ch.lat,ch.lon]);render();
+ draw();$('load').style.display='none';const ch=M.cities.find(c=>c.name==='Chicago')||M.cities[0];pick(ch.ci,ch.ri,ch.name,[ch.lat,ch.lon]);render();
  PC=await gunzip(await getBytes(`data/tp.u8.gz?v=${encodeURIComponent(M.id)}`,'Precipitation',M.sizes.tp));render();
 }catch(err){$('load').style.display='grid';$('loadtxt').textContent='Could not load the forecast data: '+err.message}})();
 }

@@ -24,7 +24,7 @@ CITIES = [("Seattle", 47.61, -122.33), ("Portland", 45.52, -122.68), ("San Franc
           ("Los Angeles", 34.05, -118.24), ("Phoenix", 33.45, -112.07), ("Salt Lake City", 40.76, -111.89),
           ("Denver", 39.74, -104.99), ("Dallas", 32.78, -96.80), ("Houston", 29.76, -95.37),
           ("Minneapolis", 44.98, -93.27), ("Chicago", 41.88, -87.63), ("Atlanta", 33.75, -84.39),
-          ("Miami", 25.76, -80.19), ("Washington", 38.91, -77.04), ("New York", 40.71, -74.01),
+          ("Charlotte", 35.23, -80.84), ("Miami", 25.76, -80.19), ("Washington", 38.91, -77.04), ("New York", 40.71, -74.01),
           ("Boston", 42.36, -71.06)]
 
 

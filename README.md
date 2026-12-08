@@ -2,6 +2,8 @@
 
 An interactive map of the newest NOAA Nested-EAGLE CONUS forecast (experimental AI model, 6 km):
 2 m temperature and precipitation every 6 hours out to 240 hours, with point forecasts and a city table.
+The map zooms (scroll, pinch, double-click or the + and − buttons) and pans by dragging, and an address
+search jumps to any place on the map.
 
 A GitHub Action checks Planetary Computer every hour. When a newer run is out, it downloads that run's
 two fields (about 130 MB read, about 20 seconds), packs them into `site/data/` (about 7 MB) and redeploys
@@ -35,6 +37,9 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 - The site's Content Security Policy must allow framing the GitHub Pages address (`frame-src`).
 - Any NOAA review needed for embedding content hosted outside noaa.gov, and the disclaimer wording.
   The page says the model is experimental and not an official forecast, and links to weather.gov.
+- The address search sends what a visitor types to OpenStreetMap's free Nominatim service
+  (only when they press Search). Its usage policy allows light use with attribution, which the page shows;
+  if the page gets heavy traffic, switch to a paid or self-hosted geocoder. Typing "lat, lon" needs no service.
 
 ## Running it by hand
 
