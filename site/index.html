@@ -150,7 +150,7 @@ a{color:var(--link)}
 </div>
 </div>
 <div class="mapcol m2">
-<div class="mhead"><span class="mk h"></span><b>HRRR</b><span>NOAA operational model · 3 km, averaged to 6 km</span></div>
+<div class="mhead"><span class="mk h"></span><b>HRRR</b><span>NOAA operational model · resampled to 6km</span></div>
 <div class="map" id="map2">
 <canvas></canvas>
 <svg class="ov" preserveAspectRatio="none"></svg>
@@ -202,7 +202,7 @@ a{color:var(--link)}
 <p>Precipitation is liquid-equivalent and includes melted snow and ice. 6-hour amounts are totals for the 6 hours ending at the selected time; none is shown at hour 0. Temperatures are rounded to 1 °F. Summary figures cover the lower 48 only; the map also shows nearby Canada, Mexico and ocean.</p>
 <p>Address searches are sent to OpenStreetMap’s Nominatim service to find the location; results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
 <p>500 mb height is how high the 500 millibar pressure surface sits, roughly halfway up through the atmosphere: troughs (low heights) steer storms and cold air, ridges (high heights) bring warm, settled weather. It is shown in decametres (1 dam = 10 m), stored to the nearest 6 m, with contours every 6 dam.</p>
-<p>Point values are for the 6 km grid square containing the point, so mountain and coastal spots can differ from local observations.</p>
+<p>Point values are for the 6 km grid square containing the point, so complex environments such as urban, mountain, or coastal areas can differ from local projections.</p>
 </footer>
 <script>
 {
@@ -395,9 +395,9 @@ const setMode=m=>{S.mode=m;['t','p','a','z'].forEach(x=>$('m-'+x).setAttribute('
 const setU=si=>{S.si=si;$('u-us').setAttribute('aria-pressed',!si);$('u-si').setAttribute('aria-pressed',si);render()};
 $('u-us').addEventListener('click',()=>setU(false));$('u-si').addEventListener('click',()=>setU(true));
 let RUN0='';
-function runline(){if(RUN0)$('runline').textContent=RUN0+(S.cmp?` · both models every 6 hours out to ${maxK()*6} hours (HRRR’s limit) · 6 km grid`:` · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`)}
+function runline(){if(RUN0)$('runline').textContent=RUN0+(S.cmp?` · both models every 6 hours out to ${maxK()*6} hours · 6 km grid`:` · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`)}
 function setCmp(on){if(on&&!MD.h.n)return;S.cmp=on;$('c-on').setAttribute('aria-pressed',on);$('c-off').setAttribute('aria-pressed',!on);$('main').classList.toggle('cmp',on);
- $('title').textContent=on?'Nested-EAGLE vs HRRR: latest run, side by side':'Nested-EAGLE latest run: temperature and precipitation';
+ $('title').textContent=on?'Nested-EAGLE vs HRRR: most recent output':'Nested-EAGLE latest run: temperature and precipitation';
  $('hr').max=maxK();if(S.k>maxK())S.k=maxK();$('hr').value=S.k;if(!on)PN[1].tip.style.display='none';
  if(on){need(MD.h,'T');need(MD.h,'P')}runline();render()}
 $('c-on').addEventListener('click',()=>setCmp(true));$('c-off').addEventListener('click',()=>setCmp(false));
