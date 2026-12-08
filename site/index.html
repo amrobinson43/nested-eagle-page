@@ -125,7 +125,7 @@ a{color:var(--link)}
 </head>
 <body>
 <header class="band" style="padding-bottom:0">
-<h1 id="title">Nested-EAGLE latest run: temperature and precipitation</h1>
+<h1 id="title">Nested-EAGLE live output</h1>
 <p class="sub" id="runline">Loading the newest run…</p>
 <div class="figs" id="figs"></div>
 </header>
@@ -397,7 +397,7 @@ $('u-us').addEventListener('click',()=>setU(false));$('u-si').addEventListener('
 let RUN0='';
 function runline(){if(RUN0)$('runline').textContent=RUN0+(S.cmp?` · both models every 6 hours out to ${maxK()*6} hours · 6 km grid`:` · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`)}
 function setCmp(on){if(on&&!MD.h.n)return;S.cmp=on;$('c-on').setAttribute('aria-pressed',on);$('c-off').setAttribute('aria-pressed',!on);$('main').classList.toggle('cmp',on);
- $('title').textContent=on?'Nested-EAGLE vs HRRR: most recent output':'Nested-EAGLE latest run: temperature and precipitation';
+ $('title').textContent=on?'Nested-EAGLE vs HRRR: most recent output':'Nested-EAGLE live output';
  $('hr').max=maxK();if(S.k>maxK())S.k=maxK();$('hr').value=S.k;if(!on)PN[1].tip.style.display='none';
  if(on){need(MD.h,'T');need(MD.h,'P')}runline();render()}
 $('c-on').addEventListener('click',()=>setCmp(true));$('c-off').addEventListener('click',()=>setCmp(false));
