@@ -5,8 +5,15 @@ An interactive map of the newest NOAA Nested-EAGLE CONUS forecast (experimental 
 The map zooms (scroll, pinch, double-click or the + and − buttons) and pans by dragging, and an address
 search jumps to any place on the map.
 
+**vs HRRR** puts the same three fields from NOAA's operational HRRR model next to Nested-EAGLE: the HRRR run
+that starts at the same time, at the same 6-hourly times, out to 48 hours (the longest HRRR forecast; the
+hourly HRRR times in between are left out). One slider, one zoom and one address search drive both maps;
+hovering one map shows the value under the cursor on both; the point panel, chart and city table show both
+models and the difference. Link straight to it with `?compare=1`.
+
 A GitHub Action checks Planetary Computer every hour. When a newer run is out, it downloads that run's
-three fields (about 200 MB read, about 25 seconds), packs them into `site/data/` (about 10 MB) and redeploys
+three fields (about 200 MB read), plus the matching HRRR fields (about 25 MB read, by byte range, from NOAA's
+HRRR archive on AWS), packs them into `site/data/` (about 12 MB) and redeploys
 the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows the page in a frame.
 
 ## Files
@@ -16,7 +23,9 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 | `site/index.html` | The page. Loads only its own files: no fonts, scripts or trackers from other sites. |
 | `site/data/geo.json` | Map outlines, lower-48 mask and city grid squares. Made once by `scripts/make_geo.py`; committed. |
 | `site/data/meta.json`, `*.u8.gz` | The current run (`z500.u8.gz` is fetched only when a visitor opens the 500 mb view). Made by `scripts/build.py` on every update; not committed. |
+| `site/data/hrrr_*.u8.gz` | The matching HRRR fields, same format and grid, times 0 to 48 hours. Not committed. |
 | `scripts/build.py` | Finds the newest run and writes the data files. |
+| `scripts/hrrr.py` | Reads HRRR onto the page's grid. Nested-EAGLE's 6 km grid is the HRRR 3 km grid coarsened by 2, so each square is the average of a 2×2 block of HRRR squares, with no interpolation. Decodes GRIB2 with `pygrib`. |
 | `scripts/make_geo.py` | One-time outline builder (needs `cartopy shapely` too). Rerun only if the model grid changes; `build.py` stops with a message if it does. |
 | `.github/workflows/update.yml` | The hourly job. |
 | `wordpress-embed.html` | The code to paste into WordPress. |
@@ -53,6 +62,12 @@ cd site && python -m http.server 8000     # then open http://localhost:8000
 
 - Runs come out every 6 hours, and each appears on Planetary Computer several hours after its start time.
   The hourly check costs a few seconds when nothing is new.
+- HRRR's 48-hour forecast is usually published within about 2 hours of its start, before the Nested-EAGLE
+  run, so the comparison is normally complete at once. If some HRRR hours are still missing, `meta.json`
+  says `"complete": false` and the next hourly check rebuilds the same run to fill them in (it stops
+  waiting 12 hours after the start time). If HRRR can't be read at all, the page still updates and the
+  **vs HRRR** button is greyed out.
+- HRRR precipitation is turned into 6-hour amounts by subtracting its running totals, to match Nested-EAGLE.
 - GitHub pauses scheduled workflows after 60 days without repository activity. The workflow re-enables
   itself once a day to prevent that; if it is ever paused anyway, use **Actions → Enable workflow**.
 - Actions minutes: unlimited for a public repository; about 1,000 a month for a private one.
