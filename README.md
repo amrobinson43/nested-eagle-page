@@ -1,19 +1,28 @@
 # Nested-EAGLE latest run: web map
 
 An interactive map of the newest NOAA Nested-EAGLE CONUS forecast (experimental AI model, 6 km):
-2 m temperature, precipitation and 500 mb height every 6 hours out to 240 hours, with point forecasts and a city table.
+2 m air temperature, 2 m dewpoint, heat index, precipitation and 500 mb height every 6 hours out to 240 hours,
+with point forecasts and a city table.
 The map zooms (scroll, pinch, double-click or the + and − buttons) and pans by dragging, and an address
 search jumps to any place on the map.
 
-**vs HRRR** puts the same three fields from NOAA's operational HRRR model next to Nested-EAGLE: the HRRR run
+**vs HRRR** puts the same fields from NOAA's operational HRRR model next to Nested-EAGLE: the HRRR run
 that starts at the same time, at the same 6-hourly times, out to 48 hours (the longest HRRR forecast; the
 hourly HRRR times in between are left out). One slider, one zoom and one address search drive both maps;
 hovering one map shows the value under the cursor on both; the point panel, chart and city table show both
 models and the difference. Link straight to it with `?compare=1`.
 
+**Difference** shows one map of Nested-EAGLE minus HRRR for the selected field, on a diverging colour scale
+(red/blue; green/brown for precipitation), plus the lower-48 average difference and its typical size (RMS).
+Link straight to it with `?compare=diff`.
+
+Nested-EAGLE has no dewpoint output, so 2 m dewpoint is derived from its 2 m specific humidity and surface
+pressure. Heat index uses the NWS formula and is computed the same way for both models, from 2 m air
+temperature and dewpoint (for HRRR, from its own 2 m dewpoint, averaged onto the 6 km grid).
+
 A GitHub Action checks Planetary Computer every hour. When a newer run is out, it downloads that run's
-three fields (about 200 MB read), plus the matching HRRR fields (about 25 MB read, by byte range, from NOAA's
-HRRR archive on AWS), packs them into `site/data/` (about 12 MB) and redeploys
+fields (about 330 MB read), plus the matching HRRR fields (about 32 MB read, by byte range, from NOAA's
+HRRR archive on AWS), packs them into `site/data/` (about 25 MB) and redeploys
 the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows the page in a frame.
 
 ## Files
@@ -22,10 +31,11 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 |---|---|
 | `site/index.html` | The page. Loads only its own files: no fonts, scripts or trackers from other sites. |
 | `site/data/geo.json` | Map outlines, lower-48 mask and city grid squares. Made once by `scripts/make_geo.py`; committed. |
-| `site/data/meta.json`, `*.u8.gz` | The current run (`z500.u8.gz` is fetched only when a visitor opens the 500 mb view). Made by `scripts/build.py` on every update; not committed. |
-| `site/data/hrrr_*.u8.gz` | The matching HRRR fields, same format and grid, times 0 to 48 hours. Not committed. |
+| `site/data/meta.json`, `*.u8.gz` | The current run: `t2m` (2 m air temperature), `d2m` (2 m dewpoint), `hi` (heat index), `tp`, `z500` (`z500.u8.gz` is fetched only when a visitor opens the 500 mb view). Made by `scripts/build.py` on every update; not committed. |
+| `site/data/hrrr_*.u8.gz` | The matching HRRR fields (the same five), same format and grid, times 0 to 48 hours. Not committed. |
 | `scripts/build.py` | Finds the newest run and writes the data files. |
 | `scripts/hrrr.py` | Reads HRRR onto the page's grid. Nested-EAGLE's 6 km grid is the HRRR 3 km grid coarsened by 2, so each square is the average of a 2×2 block of HRRR squares, with no interpolation. Decodes GRIB2 with `pygrib`. |
+| `scripts/thermo.py` | Dewpoint from specific humidity and pressure, and the NWS heat index. |
 | `scripts/make_geo.py` | One-time outline builder (needs `cartopy shapely` too). Rerun only if the model grid changes; `build.py` stops with a message if it does. |
 | `.github/workflows/update.yml` | The hourly job. |
 | `wordpress-embed.html` | The code to paste into WordPress. |
@@ -71,5 +81,5 @@ cd site && python -m http.server 8000     # then open http://localhost:8000
 - GitHub pauses scheduled workflows after 60 days without repository activity. The workflow re-enables
   itself once a day to prevent that; if it is ever paused anyway, use **Actions → Enable workflow**.
 - Actions minutes: unlimited for a public repository; about 1,000 a month for a private one.
-- Temperature is stored to the nearest 1 °F; precipitation on a square-root scale (finer for small amounts);
+- Temperature, dewpoint and heat index are stored to the nearest 1 °F; precipitation on a square-root scale (finer for small amounts);
   500 mb height to the nearest 6 m. The page contours heights every 60 m on a smoothed half-resolution copy.

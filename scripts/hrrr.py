@@ -4,8 +4,8 @@ Nested-EAGLE's 6 km CONUS grid is the HRRR 3 km grid coarsened by 2: same Lamber
 and each 6 km square is exactly a 2x2 block of HRRR squares, starting 50 squares in from HRRR's
 south-west corner. So HRRR goes onto the page's grid by averaging those blocks, with no interpolation.
 
-Only the three fields the page shows are downloaded, by byte range, using each file's .idx index
-(about 2.5 MB per forecast hour instead of about 150 MB), from NOAA's HRRR archive on AWS.
+Only the fields the page shows (2 m air temperature and dewpoint, precipitation, 500 mb height) are downloaded, by byte range, using each file's .idx index
+(about 3.5 MB per forecast hour instead of about 150 MB), from NOAA's HRRR archive on AWS.
 """
 import time
 import urllib.error
@@ -70,13 +70,13 @@ def _coarsen(a, ny, nx):
 def read(init, steps, ny, nx, log=print):
     """HRRR run starting at `init` (a UTC datetime), at forecast hours 0, 6, 12, ... for up to `steps` steps.
 
-    Returns (fields, n): fields maps t2m (K), tp (mm in the 6 hours ending then; NaN at hour 0) and
+    Returns (fields, n): fields maps t2m (K), d2m (2 m dewpoint, K), tp (mm in the 6 hours ending then; NaN at hour 0) and
     z500 (m) to float arrays [n][row][col]; n is how many steps, from hour 0, were all found.
     """
-    t2m, z500, apcp = [], [], []
+    t2m, d2m, z500, apcp = [], [], [], []
     for k in range(steps):
         f = 6 * k
-        wants = {"t2m": ":TMP:2 m above ground:", "z500": ":HGT:500 mb:"}
+        wants = {"t2m": ":TMP:2 m above ground:", "d2m": ":DPT:2 m above ground:", "z500": ":HGT:500 mb:"}
         if f:
             # the index writes whole days as days: "0-6 hour acc", "0-1 day acc", "0-36 hour acc", "0-2 day acc"
             wants["apcp"] = f":APCP:surface:0-{f // 24} day acc" if f % 24 == 0 else f":APCP:surface:0-{f} hour acc"
@@ -85,10 +85,11 @@ def read(init, steps, ny, nx, log=print):
             log(f"HRRR {init:%Y-%m-%d %H}Z f{f:02d}: not available (yet)")
             break
         t2m.append(_coarsen(m["t2m"], ny, nx))
+        d2m.append(_coarsen(m["d2m"], ny, nx))
         z500.append(_coarsen(m["z500"], ny, nx))
         apcp.append(_coarsen(m["apcp"], ny, nx) if f else np.zeros((ny, nx)))
     n = len(t2m)
     if not n:
         return {}, 0
     tp = [np.full((ny, nx), np.nan)] + [np.maximum(apcp[k] - apcp[k - 1], 0) for k in range(1, n)]
-    return {"t2m": np.stack(t2m), "tp": np.stack(tp), "z500": np.stack(z500)}, n
+    return {"t2m": np.stack(t2m), "d2m": np.stack(d2m), "tp": np.stack(tp), "z500": np.stack(z500)}, n
