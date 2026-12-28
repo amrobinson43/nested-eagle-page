@@ -5,10 +5,16 @@ Writes into site/data/:
   d2m.u8.gz  2 m dewpoint, same code; derived from 2 m specific humidity and surface pressure (thermo.py)
   hi.u8.gz   heat index (NWS formula, from 2 m air temperature and dewpoint), same code
   tp.u8.gz   gzip of uint8 [time][row][col]; code = round(sqrt(mm) * 30), 255 = missing
-  z500.u8.gz gzip of uint8 [time][row][col]; 500 mb height, code = round((m - 4600) / 6), 255 = missing
-  hrrr_t2m.u8.gz, hrrr_d2m.u8.gz, hrrr_hi.u8.gz, hrrr_tp.u8.gz, hrrr_z500.u8.gz
+  z500.d16.gz 500 mb height to the nearest metre (encode_z500): gzip of, for each time, the first column
+             as uint16 little-endian [row] (metres above 4000), then the rest of each row as uint8 steps
+             (128 + change from the column to its left), [row][col - 1]. Rounding to 1 m instead of the
+             6 m used before removes the stripes that rounding made in the difference map.
+  hrrr_t2m.u8.gz, hrrr_d2m.u8.gz, hrrr_hi.u8.gz, hrrr_tp.u8.gz, hrrr_z500.d16.gz
              the same five fields from the HRRR run that starts at the same time, at the same 6-hourly
              times out to 48 hours, on the same grid (see hrrr.py)
+  hrrrcast_t2m.u8.gz, hrrrcast_d2m.u8.gz, hrrrcast_hi.u8.gz, hrrrcast_tp.u8.gz, hrrrcast_z500.d16.gz
+             the same five fields from the HRRRCast ensemble mean (NOAA GSL's experimental AI HRRR) run
+             that starts at the same time, if NOAA's public bucket still has it (see hrrrcast.py)
   meta.json  run id, start time, valid times, build time, file sizes, and the HRRR run and how many
              times it covers ("complete" is false while later HRRR hours are still to come)
 Row 0 is the north edge. The map outlines, lower-48 mask and cities are in site/data/geo.json,
@@ -20,6 +26,7 @@ import argparse, datetime as dt, gzip, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hrrr  # noqa: E402
+import hrrrcast  # noqa: E402
 import thermo  # noqa: E402
 
 import numpy as np
@@ -39,23 +46,47 @@ def _deg_f(F):
     return np.where(np.isnan(F), 255, np.clip(np.round(F + 60), 0, 254)).astype(np.uint8)
 
 
+def encode_z500(z_m):
+    """500 mb height [time][row][col] in metres -> bytes, as described at the top of this file.
+
+    Each step is taken from the previous *stored* value and capped at +-127 m, so a step that big (none
+    happens at 6 km) costs one square's accuracy and the rest of the row stays exact. Missing values
+    (none in practice) are stored as the value to their left."""
+    nt, ny, nx = z_m.shape
+    z = np.where(np.isnan(z_m), np.nan, np.round(z_m - 4000))
+    out = []
+    for t in range(nt):
+        prev = np.nan_to_num(z[t, :, 0], nan=1500).clip(0, 65534)
+        steps = np.empty((ny, nx - 1), np.uint8)
+        for c in range(1, nx):
+            want = z[t, :, c]
+            d = np.where(np.isnan(want), 0, np.clip(want - prev, -127, 127))
+            steps[:, c - 1] = (d + 128).astype(np.uint8)
+            prev = prev + d
+        out.append(np.nan_to_num(z[t, :, 0], nan=1500).clip(0, 65534).astype("<u2").tobytes() + steps.tobytes())
+    return b"".join(out)
+
+
 def encode(t_kelvin, td_kelvin, p_mm, z_m):
-    """The page's 1-byte codes (row 0 = north); 255 = missing."""
+    """The page's data files (row 0 = north): file name -> bytes. 1-byte codes use 255 for missing."""
     return {
         "t2m": _deg_f(thermo.k_to_f(t_kelvin)),
         "d2m": _deg_f(thermo.k_to_f(td_kelvin)),
         "hi": _deg_f(thermo.heat_index_f(t_kelvin, td_kelvin)),
         "tp": np.where(np.isnan(p_mm), 255, np.clip(np.round(np.sqrt(np.maximum(p_mm, 0)) * 30), 0, 254)).astype(np.uint8),
-        "z500": np.where(np.isnan(z_m), 255, np.clip(np.round((z_m - 4600) / 6), 0, 254)).astype(np.uint8),
+        "z500": encode_z500(z_m),
     }
+
+
+EXT = {"z500": ".d16.gz"}  # every other file is .u8.gz
 
 
 def write(out, prefix, codes):
     sizes = {}
     for name, arr in codes.items():
-        path = os.path.join(out, f"{prefix}{name}.u8.gz")
+        path = os.path.join(out, f"{prefix}{name}{EXT.get(name, '.u8.gz')}")
         with open(path, "wb") as fh:
-            fh.write(gzip.compress(arr.tobytes(), 9))
+            fh.write(gzip.compress(arr if isinstance(arr, bytes) else arr.tobytes(), 9))
         sizes[name] = os.path.getsize(path)
     return sizes
 
@@ -104,16 +135,23 @@ def main():
     init_s = item.properties["start_datetime"][:19] + "Z"
     now = dt.datetime.now(dt.timezone.utc)
 
-    # HRRR from the same start time, at the same 6-hourly times, for the side-by-side view
+    # HRRR and HRRRCast from the same start time, at the same 6-hourly times, for the comparison views
     init = dt.datetime.fromisoformat(init_s.replace("Z", "+00:00"))
     steps = min(HRRR_STEPS, len(times))
-    try:
-        hf, n = hrrr.read(init, steps, len(y), len(x))
-    except Exception as e:  # the Nested-EAGLE page still updates without HRRR
-        print("HRRR could not be read:", e)
-        hf, n = {}, 0
-    hsizes = write(out, "hrrr_", encode(hf["t2m"], hf["d2m"], hf["tp"], hf["z500"])) if n else {}
     waited = (now - init).total_seconds() / 3600 > HRRR_WAIT_HOURS
+
+    def compare(mod, name, prefix):
+        try:
+            f, n = mod.read(init, steps, len(y), len(x))
+        except Exception as e:  # the Nested-EAGLE page still updates without it
+            print(f"{name} could not be read:", e)
+            f, n = {}, 0
+        for old in os.listdir(out):  # files left from an earlier run must not be shown with this one
+            if old.startswith(prefix) and not n:
+                os.remove(os.path.join(out, old))
+        sizes = write(out, prefix, encode(f["t2m"], f["d2m"], f["tp"], f["z500"])) if n else {}
+        print(f"{name} {init:%Y-%m-%d %H}Z: {n} of {steps} times, {sum(sizes.values()) / 1e6:.1f} MB")
+        return {"run": init_s, "n": n, "complete": n == steps or waited, "sizes": sizes}
 
     meta = {
         "id": item.id,
@@ -121,11 +159,11 @@ def main():
         "times": times,
         "built": now.strftime("%Y-%m-%dT%H:%MZ"),
         "sizes": sizes,
-        "hrrr": {"run": init_s, "n": n, "complete": n == steps or waited, "sizes": hsizes},
+        "hrrr": compare(hrrr, "HRRR", "hrrr_"),
+        "hrrrcast": compare(hrrrcast, "HRRRCast", "hrrrcast_"),
     }
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
-    print(f"built {item.id}: {len(times)} times, {sum(sizes.values()) / 1e6:.1f} MB; "
-          f"HRRR {init:%Y-%m-%d %H}Z: {n} of {steps} times, {sum(hsizes.values()) / 1e6:.1f} MB")
+    print(f"built {item.id}: {len(times)} times, {sum(sizes.values()) / 1e6:.1f} MB")
 
 
 if __name__ == "__main__":

@@ -67,8 +67,9 @@ def _coarsen(a, ny, nx):
     return sub[::-1]
 
 
-def read(init, steps, ny, nx, log=print):
+def read(init, steps, ny, nx, log=print, url=URL, name="HRRR"):
     """HRRR run starting at `init` (a UTC datetime), at forecast hours 0, 6, 12, ... for up to `steps` steps.
+    `url` and `name` let hrrrcast.py read HRRRCast, which uses the same grid and file layout.
 
     Returns (fields, n): fields maps t2m (K), d2m (2 m dewpoint, K), tp (mm in the 6 hours ending then; NaN at hour 0) and
     z500 (m) to float arrays [n][row][col]; n is how many steps, from hour 0, were all found.
@@ -80,9 +81,9 @@ def read(init, steps, ny, nx, log=print):
         if f:
             # the index writes whole days as days: "0-6 hour acc", "0-1 day acc", "0-36 hour acc", "0-2 day acc"
             wants["apcp"] = f":APCP:surface:0-{f // 24} day acc" if f % 24 == 0 else f":APCP:surface:0-{f} hour acc"
-        m = _messages(URL.format(d=init, f=f), wants)
+        m = _messages(url.format(d=init, f=f), wants)
         if m is None:
-            log(f"HRRR {init:%Y-%m-%d %H}Z f{f:02d}: not available (yet)")
+            log(f"{name} {init:%Y-%m-%d %H}Z f{f:02d}: not available (yet)")
             break
         t2m.append(_coarsen(m["t2m"], ny, nx))
         d2m.append(_coarsen(m["d2m"], ny, nx))

@@ -5,20 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nested-EAGLE Latest Run</title>
 <meta name="description" content="Interactive map of the newest NOAA Nested-EAGLE experimental AI forecast for the continental US: 2 m air temperature, 2 m dewpoint, heat index, precipitation and 500 mb height every 6 hours out to 10 days, side by side with NOAA's HRRR for the first 48 hours, with difference maps, updated automatically.">
-<script>{const t=new URLSearchParams(location.search).get("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}</script>
+<meta name="color-scheme" content="light">
+<!-- Proxima Nova, from the Adobe Fonts kit epic.noaa.gov loads -->
+<link rel="preconnect" href="https://use.typekit.net" crossorigin>
+<link rel="stylesheet" href="https://use.typekit.net/qjp5ifr.css">
 <style>
 /* VOICE work: a forecaster's model viewer, exact and quiet, dressed in the EPIC (epic.noaa.gov) house style
    IDEA the NWS-style forecast map with a meteogram beside it
    PICTURE the 6 km CONUS field itself, drawn pixel for pixel in the model's own Lambert projection
    COLOUR EPIC's palette: navy #0A4595 for headings and bands, EPIC blue #007DB3 for controls, #F2F5F8 panels, #333 text, #1255CC links; the rest of the colour lives in the map scales
-   TYPE Proxima Nova, EPIC's typeface, where the reader has it (it isn't loaded here: the site's font licence covers epic.noaa.gov only), else Helvetica Neue / Arial; 600 + 400
+   TYPE Proxima Nova 400 + 600, as on epic.noaa.gov, from the same Adobe Fonts kit; Helvetica Neue / Arial if it can't load. Light mode only, like the EPIC site
    LAYOUT laptop: title and a navy strip of four figures, map two-thirds with point forecast beside; phone: title, map, controls, point forecast
-   COMPARE (vs HRRR): the two maps side by side (stacked on phones) sharing one zoom, time and point; point forecast full width below; navy = Nested-EAGLE, EPIC orange = HRRR */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1217);--ink:light-dark(#333333,#e8ecf0);--head:light-dark(#0a4595,#8fbaf2);--mute:light-dark(#5b6570,#9aa5b1);--rule:light-dark(#d3dbe6,#2a323c);--panel:light-dark(#f2f5f8,#161c23);--sel:light-dark(#dee6f3,#1d2a3d);--blue:#007db3;--link:light-dark(#1255cc,#7fb0ff);--navy:#0a4595;--mapbase:light-dark(#e8ecf1,#1f262e);--line:light-dark(#3a434d,#c9d1d9);--state:light-dark(#8a949e,#6b7682);--ecol:light-dark(#0a4595,#8fbaf2);--hcol:light-dark(#b35c00,#f0a050);--ebar:light-dark(#86a9de,#4f79b8);--hbar:light-dark(#efb37c,#a8632a)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+   COMPARE: Nested-EAGLE and HRRR on top, HRRRCast below with the controls beside it, all one size and sharing one zoom, time and point; DIFFERENCE: one map of any two of the three; navy = Nested-EAGLE, EPIC orange = HRRR, teal = HRRRCast */
+:root{color-scheme:light;--bg:#ffffff;--ink:#333333;--head:#0a4595;--mute:#5b6570;--rule:#d3dbe6;--panel:#f2f5f8;--sel:#dee6f3;--blue:#007db3;--link:#1255cc;--navy:#0a4595;--mapbase:#e8ecf1;--line:#3a434d;--state:#8a949e;--ecol:#0a4595;--hcol:#b35c00;--ccol:#00897b;--ebar:#86a9de;--hbar:#efb37c;--cbar:#7cc9bf}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 proxima-nova,"Proxima Nova","Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 proxima-nova,"Helvetica Neue",Helvetica,Arial,sans-serif;overflow-x:clip}
 .band{padding:clamp(20px,3vw,40px) max(4vw,16px);max-width:1320px;margin:0 auto}
 h1{color:var(--head);font-size:clamp(28px,3.6vw,40px);font-weight:600;line-height:1.1;margin:0 0 6px;text-wrap:balance}
 .sub{color:var(--mute);margin:0}
@@ -87,7 +89,7 @@ a{color:var(--link)}
 .fmsg{font-size:13px;color:var(--mute);margin:0 0 8px;min-height:1.55em}
 .fmsg button{all:unset;color:var(--link);text-decoration:underline;cursor:pointer}.fmsg button:focus-visible{outline:2px solid var(--head)}
 .zoom{position:absolute;top:8px;right:8px;z-index:2;display:flex;flex-direction:column;border:1px solid var(--head);background:var(--bg)}
-.zoom button{width:40px;height:40px;border:0;border-radius:0;background:var(--bg);color:var(--head);font:600 22px/1 inherit;cursor:pointer;display:grid;place-content:center}
+.zoom button{width:40px;height:40px;border:0;border-radius:0;background:var(--bg);color:var(--head);font-family:inherit;font-weight:600;font-size:22px;line-height:1;cursor:pointer;display:grid;place-content:center}
 .zoom button+button{border-top:1px solid var(--rule)}.zoom button:hover:not(:disabled){background:var(--panel)}
 .zoom button:disabled{color:var(--rule);cursor:default}.zoom button:focus-visible{outline:2px solid var(--head);outline-offset:-3px}
 .map .zoom svg{position:static;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
@@ -99,30 +101,38 @@ a{color:var(--link)}
 .maps{display:grid;gap:16px}
 .mhead{display:none;align-items:baseline;gap:8px;flex-wrap:wrap;margin:0 0 6px;font-size:13px;color:var(--mute)}
 .mhead b{font-size:18px;font-weight:600;color:var(--head)}.mhead .mk{align-self:center}
-.m2{display:none}
+.m2,.m4{display:none}
 .main.cmp{grid-template-columns:minmax(0,1fr)}
-.main.cmp .maps{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
-.main.cmp .mhead{display:flex}.main.cmp .m2{display:block}
-.mk{display:inline-block;width:12px;height:12px;flex:none;vertical-align:-1px}.mk.e{background:var(--ecol)}.mk.h{background:var(--hcol)}
+.stage{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+.main.cmp .stage{gap:18px 24px}.main.cmp .maps{display:contents}
+.main.cmp .mhead{display:flex}.main.cmp .m2,.main.cmp .m4{display:block}
+@media(min-width:901px){.main.cmp .stage{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.main.cmp .m1{grid-area:1/1}.main.cmp .m2{grid-area:1/2}.main.cmp .m4{grid-area:2/1}.main.cmp .pan{grid-area:2/2}
+.main.cmp .seg.field{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--blue);width:100%}.main.cmp .seg.field button+button{border-left:0}}
+.mk{display:inline-block;width:12px;height:12px;flex:none;vertical-align:-1px}.mk.e{background:var(--ecol)}.mk.h{background:var(--hcol)}.mk.c{background:var(--ccol)}
 .map .hov{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:3 2;vector-effect:non-scaling-stroke}
-.figs.cmp b{font-size:clamp(20px,2.1vw,27px)}.figs b em{font-style:normal}.figs b i{font-style:normal;font-size:.55em;font-weight:400;color:#c9dcf5;margin:0 .45em}
-.figs b em.e::before,.figs b em.h::before{content:"";display:inline-block;width:.32em;height:.9em;margin-right:.25em;vertical-align:-.05em}
-.figs b em.e::before{background:#8fbaf2}.figs b em.h::before{background:#f0a050}
-.now2{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px;font-size:13px;color:var(--mute)}
-.now2 b{display:block;font-size:clamp(30px,4vw,44px);line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
-.now2 .e b{color:var(--ecol)}.now2 .h b{color:var(--hcol)}
+.figs.cmp button{padding:10px 14px}.figs .mv{display:flex;flex-wrap:wrap;gap:4px 11px;font-size:clamp(18px,1.6vw,21px)}
+.figs .mv em{font-style:normal;padding-left:7px;border-left:4px solid #8fbaf2}.figs .mv em.h{border-color:#f0a050}.figs .mv em.c{border-color:#4fd0c0}
+.figs .mv em span{font-size:12px;font-weight:400}.figs .mv+span{margin-top:6px}.figs b i{font-style:normal;font-size:.55em;font-weight:400;color:#c9dcf5;margin:0 .45em}
+.now2{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.4em,1fr));gap:8px 14px;font-size:13px;color:var(--mute)}
+.now2 div{white-space:nowrap}.now2 b{display:block;font-size:clamp(26px,2.3vw,32px);line-height:1.05;font-weight:600;font-variant-numeric:tabular-nums}
+.now2 .e b{color:var(--ecol)}.now2 .h b{color:var(--hcol)}.now2 .c b{color:var(--ccol)}
 .now2 .diff{grid-column:1/-1;margin:6px 0 0;font-size:15px;font-weight:600;color:var(--ink)}
 .facts.ft{display:block}.facts.ft table{font-size:13px}.facts.ft th{background:none;color:var(--mute);font-weight:400;padding:4px 6px;text-align:right}
 .facts.ft td{padding:6px;border-bottom:1px solid var(--rule);font-size:16px;font-weight:600;color:var(--ink)}.facts.ft td:first-child{font-size:13px;color:var(--ink);white-space:nowrap}.facts.ft tbody tr{cursor:default}.facts.ft tbody tr:hover{background:none}
 @media(min-width:901px){.main.cmp .side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:0 32px;align-items:start}}
 .key .mk{width:10px;height:10px}
 #ct th.grp{text-align:center;border-left:1px solid #ffffff40}#ct thead tr+tr th{background:#0d3f86}
-#ct td i{font-style:normal;color:var(--mute)}#ct td.ve{color:var(--ecol);font-weight:600}#ct td.vh{color:var(--hcol);font-weight:600}
+#ct td i{font-style:normal;color:var(--mute)}#ct td.v{font-weight:600}#ct th .mk{outline:1px solid #ffffffb0}
 .seg button:disabled{color:var(--rule);cursor:default;background:var(--bg)}
 .m3{display:none}.main.diff .m1{display:none}.main.diff .m3{display:block}.main.diff .m3 .mhead{display:flex}
 .mk.d{background:linear-gradient(90deg,#2166ac 50%,#b2182b 50%)}
+.zopt{display:none}.zopt.on{display:inline-flex}
+.pick2{display:none;margin:0 0 12px}.main.diff .pick2{display:block}.pick2 p{margin:0 0 6px;font-size:15px;font-weight:600;color:var(--head)}.pick2 p span{font-weight:400;color:var(--mute)}
+.pick2 .seg{flex-wrap:wrap}.pick2 button{display:inline-flex;align-items:center;gap:8px}
+.pick2 .box{width:18px;height:18px;border:2px solid currentColor;display:grid;place-content:center;font-size:13px;line-height:1}.pick2 button[aria-pressed=true] .box::before{content:"✓"}
+.pick2 button[aria-pressed=true] .mk{outline:1px solid #fff}
 @media(max-width:600px){.seg.view{display:grid;grid-template-columns:repeat(3,auto);width:100%}.seg.view button{padding:0 8px}}
-@media(max-width:700px){.main.cmp .maps{grid-template-columns:minmax(0,1fr)}.seg.field{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--blue);width:100%}.seg.field button+button{border-left:0}}
+@media(max-width:700px){.seg.field{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--blue);width:100%}.seg.field button+button{border-left:0}}
 @media(max-width:600px){table{font-size:13px}th,td{padding:6px 5px}.time{flex-wrap:wrap}.time input{flex:1 1 calc(100% - 60px)}.when{min-width:0;flex:1 1 100%}.bar.steps span:nth-of-type(even){display:none}.zoom button{width:36px;height:36px}h3{font-size:24px}}
 </style>
 </head>
@@ -141,6 +151,9 @@ a{color:var(--link)}
 <button type="submit" id="qgo">Search</button>
 </form>
 <p class="fmsg" id="fmsg" aria-live="polite">Scroll or pinch on the map to zoom in and out; drag to move around.</p>
+<div class="pick2" id="pick2"><p>Choose two models to compare <span id="p2hint"></span></p>
+<div class="seg" role="group" aria-label="Models to compare"><button type="button" id="p-e" data-m="e"><span class="box" aria-hidden="true"></span><span class="mk e"></span>Nested-EAGLE</button><button type="button" id="p-h" data-m="h" title="NOAA's operational 3 km High-Resolution Rapid Refresh model"><span class="box" aria-hidden="true"></span><span class="mk h"></span>HRRR</button><button type="button" id="p-c" data-m="c" title="NOAA GSL's experimental AI version of HRRR: the mean of its 18-member ensemble"><span class="box" aria-hidden="true"></span><span class="mk c"></span>HRRRCast mean</button></div></div>
+<div class="stage">
 <div class="maps">
 <div class="mapcol m1">
 <div class="mhead"><span class="mk e"></span><b>Nested-EAGLE</b><span>NOAA experimental AI model · 6 km</span></div>
@@ -153,7 +166,7 @@ a{color:var(--link)}
 </div>
 </div>
 <div class="mapcol m2">
-<div class="mhead"><span class="mk h"></span><b>HRRR</b><span>NOAA operational model · resampled to 6km</span></div>
+<div class="mhead"><span class="mk h"></span><b>HRRR</b><span>NOAA operational model · resampled to 6 km</span></div>
 <div class="map" id="map2">
 <canvas></canvas>
 <svg class="ov" preserveAspectRatio="none"></svg>
@@ -161,8 +174,17 @@ a{color:var(--link)}
 <div class="load"><span class="ltxt">Loading…</span><i><u class="lbar"></u></i></div>
 </div>
 </div>
+<div class="mapcol m4">
+<div class="mhead"><span class="mk c"></span><b>HRRRCast</b><span>NOAA GSL experimental AI · ensemble mean · 6 km</span></div>
+<div class="map" id="map4">
+<canvas></canvas>
+<svg class="ov" preserveAspectRatio="none"></svg>
+<div class="tip"></div>
+<div class="load"><span class="ltxt">Loading…</span><i><u class="lbar"></u></i></div>
+</div>
+</div>
 <div class="mapcol m3">
-<div class="mhead"><span class="mk d"></span><b>Nested-EAGLE − HRRR</b><span id="dkey"></span></div>
+<div class="mhead"><span class="mk d"></span><b id="dname">Nested-EAGLE − HRRR</b><span id="dkey"></span></div>
 <div class="map" id="map3">
 <canvas></canvas>
 <svg class="ov" preserveAspectRatio="none"></svg>
@@ -171,21 +193,30 @@ a{color:var(--link)}
 </div>
 </div>
 </div>
+<div class="pan">
 <div class="legend"><span id="lunit"></span><div class="bar" id="bar"></div></div>
 <div class="ctl">
 <div class="seg field" role="group" aria-label="Field">
 <button id="m-t" aria-pressed="true" title="Air temperature 2 m above the ground">2 m air temp</button><button id="m-d" aria-pressed="false" title="Dewpoint 2 m above the ground: a measure of how humid the air is">2 m dewpoint</button><button id="m-h" aria-pressed="false" title="Heat index: how hot it feels, from air temperature and humidity (NWS formula)">Heat index</button><button id="m-p" aria-pressed="false">6-hour precip</button><button id="m-a" aria-pressed="false">Total precip</button><button id="m-z" aria-pressed="false">500 mb height</button>
 </div>
 <div class="seg view" role="group" aria-label="Compare">
-<button id="c-off" aria-pressed="true">Nested-EAGLE</button><button id="c-on" aria-pressed="false">vs HRRR</button><button id="c-diff" aria-pressed="false" title="One map of Nested-EAGLE minus HRRR, to show where the two models differ">Difference</button>
+<button id="c-off" aria-pressed="true">Nested-EAGLE</button><button id="c-on" aria-pressed="false" title="Nested-EAGLE, HRRR and HRRRCast together">Compare all</button><button id="c-diff" aria-pressed="false" title="One map of any two models subtracted, to show where they differ">Difference</button>
 </div>
 <div class="seg" role="group" aria-label="Units">
 <button id="u-us" aria-pressed="true">°F, in</button><button id="u-si" aria-pressed="false">°C, mm</button>
+</div>
+<div class="seg zopt" id="zopt" role="group" aria-label="500 mb height view">
+<button id="z-h" aria-pressed="true">Height</button><button id="z-a" aria-pressed="false" title="500 mb height minus its average along the same latitude across the map: shows troughs and ridges, and small-scale detail, without the large north–south slope">Minus zonal mean</button>
+</div>
+<div class="seg" id="scl" role="group" aria-label="Colour scale">
+<button id="s-fix" aria-pressed="true">Fixed scale</button><button id="s-fit" aria-pressed="false" title="Stretch the colours over the range of values in the part of the map on screen; follows zoom and pan">Fit to view</button>
 </div>
 <div class="time">
 <button class="play" id="play" aria-label="Play">▶</button>
 <input type="range" id="hr" min="0" max="40" value="0" step="1" aria-label="Forecast hour">
 <div class="when" id="when"><b>—</b><span>—</span></div>
+</div>
+</div>
 </div>
 </div>
 </section>
@@ -211,11 +242,13 @@ a{color:var(--link)}
 <p>Source: NOAA's experimental Nested-EAGLE AI model, CONUS nest at 6 km, from the Microsoft Planetary Computer collection nested-eagle-conus. This is a research model, not an official forecast; official forecasts are at <a href="https://www.weather.gov" target="_blank" rel="noopener">weather.gov</a>.</p>
 <p id="snap">This page updates itself: it checks every hour for a new run, and Nested-EAGLE makes one every 6 hours.</p>
 <p>Comparison: HRRR (High-Resolution Rapid Refresh) is NOAA's operational 3 km weather model. The page uses the HRRR run that starts at the same time as the Nested-EAGLE run, at the same 6-hourly times, out to 48 hours, the longest HRRR forecast. Each 6 km square shows the average of the four HRRR squares inside it, because the two models' grids line up exactly. HRRR data: NOAA, via the AWS Open Data registry.</p>
-<p>2 m dewpoint is how humid the air is: the temperature the air would have to cool to for dew to form. Nested-EAGLE doesn’t output dewpoint, so it is calculated from its 2 m specific humidity and surface pressure; HRRR’s is its own 2 m dewpoint. Heat index, how hot it feels, is calculated the same way for both models from 2 m air temperature and dewpoint, using the National Weather Service formula; below about 80 °F it is close to the air temperature.</p>
-<p>Difference shows Nested-EAGLE minus HRRR on one map. Red means Nested-EAGLE is warmer, more humid or higher than HRRR, blue the reverse; for precipitation, green means Nested-EAGLE is wetter and brown drier. The colours stop getting darker at ±10 °F, ±0.5 in (6-hour), ±1 in (total) and ±6 dam. The extra figure above the map gives the average difference over the lower 48 and the typical size of the differences (root mean square).</p>
+<p>HRRRCast is NOAA GSL’s experimental AI version of HRRR, on the same 3 km grid; it runs every hour out to 48 hours as an 18-member ensemble, and this page shows the ensemble mean (the average of the 18 members, which is smoother than any one member). Like HRRR, the page uses the HRRRCast run that starts at the same time as the Nested-EAGLE run, averaged onto the 6 km grid the same way. NOAA keeps only the last few days of HRRRCast runs in its public bucket, so an older Nested-EAGLE run may have no HRRRCast to compare with. HRRRCast data: NOAA GSL, from the noaa-gsl-experimental-pds bucket on AWS.</p>
+<p>2 m dewpoint is how humid the air is: the temperature the air would have to cool to for dew to form. Nested-EAGLE doesn’t output dewpoint, so it is calculated from its 2 m specific humidity and surface pressure; HRRR and HRRRCast have their own 2 m dewpoint. Heat index, how hot it feels, is calculated the same way for every model from 2 m air temperature and dewpoint, using the National Weather Service formula; below about 80 °F it is close to the air temperature.</p>
+<p>Difference subtracts one model from another on one map; choose any two of the three. The heading says which is subtracted from which: red means the first model is warmer, more humid or higher, blue the reverse; for precipitation, green means the first model is wetter and brown drier. The colours stop getting darker at ±10 °F, ±0.5 in (6-hour), ±1 in (total) and ±6 dam. The extra figure above the map gives the average difference over the lower 48 and the typical size of the differences (root mean square).</p>
 <p>Precipitation is liquid-equivalent and includes melted snow and ice. 6-hour amounts are totals for the 6 hours ending at the selected time; none is shown at hour 0. Temperatures are rounded to 1 °F. Summary figures cover the lower 48 only; the map also shows nearby Canada, Mexico and ocean.</p>
 <p>Address searches are sent to OpenStreetMap’s Nominatim service to find the location; results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
-<p>500 mb height is how high the 500 millibar pressure surface sits, roughly halfway up through the atmosphere: troughs (low heights) steer storms and cold air, ridges (high heights) bring warm, settled weather. It is shown in decametres (1 dam = 10 m), stored to the nearest 6 m, with contours every 6 dam.</p>
+<p>500 mb height is how high the 500 millibar pressure surface sits, roughly halfway up through the atmosphere: troughs (low heights) steer storms and cold air, ridges (high heights) bring warm, settled weather. It is shown in decametres (1 dam = 10 m), stored to the nearest metre, with contours every 6 dam. <em>Minus zonal mean</em> subtracts, from each grid square, the average 500 mb height of all the squares on the map in the same 0.25° band of latitude; what is left is the waves (troughs and ridges) without the large north–south slope. It is worked out separately for each model, so in the Difference view it removes any difference in their overall heights at each latitude and leaves the difference in the waves.</p>
+<p><em>Fit to view</em> (difference maps and 500 mb height) stretches the colour scale over the values in the part of the map on screen, and follows as you zoom and move the map: the darkest colours are the largest 2% of differences in view, or the lowest and highest 1% of heights. <em>Fixed scale</em> keeps the same colours for every view and time.</p>
 <p>Point values are for the 6 km grid square containing the point, so complex environments such as urban, mountain, or coastal areas can differ from local projections.</p>
 </footer>
 <script>
@@ -225,12 +258,17 @@ const T_STOPS=[[-40,'#efd9f2'],[-25,'#c08fd2'],[-10,'#7b4aa8'],[0,'#3d4fb0'],[10
 const P_BINS=[0.01,0.1,0.25,0.5,1,1.5,2,3,4,6,10];
 const P_COLS=['#cdeccb','#8fd18b','#3fa64a','#1d6d36','#f7e45b','#f8b13d','#ee6a2c','#d3232a','#a8136b','#7a3bb5','#c9a7f2'];
 const Z_STOPS=[[4860,'#3b1f6e'],[5040,'#40489e'],[5220,'#2f78bd'],[5370,'#6fb3dd'],[5490,'#b5ddea'],[5580,'#cfeac0'],[5670,'#e9ea9a'],[5760,'#fcd07a'],[5850,'#f59a55'],[5940,'#d9432f'],[6030,'#99112b']];
-const S={mode:'t',si:false,k:0,pt:null,playing:null,cmp:false,diff:false};
+const S={pair:['e','h'],mode:'t',si:false,k:0,pt:null,playing:null,cmp:false,diff:false,anom:false,fit:false,sc:null};
 let M,US,NX,NY;
-// the two models: Nested-EAGLE (41 times, 0-240 h) and HRRR (the same 6-hourly times, 0-48 h)
+// the models: Nested-EAGLE (41 times, 0-240 h), and HRRR and HRRRCast (the same 6-hourly times, 0-48 h)
 const MD={e:{key:'e',name:'Nested-EAGLE',file:'',n:0,acc:null,accK:-1,ZK:new Map(),req:{}},
           h:{key:'h',name:'HRRR',file:'hrrr_',n:0,acc:null,accK:-1,ZK:new Map(),req:{}},
-          d:{key:'d',name:'Nested-EAGLE − HRRR',n:0,req:{}}};
+          c:{key:'c',name:'HRRRCast',file:'hrrrcast_',n:0,acc:null,accK:-1,ZK:new Map(),req:{}}};
+// models on screen: Nested-EAGLE alone, all that are available (Compare all), or the chosen pair (Difference).
+// S.pair is in the order picked; the map is always the earlier in ORD minus the later, so HRRR is what the AI models are measured against
+const ORD=['e','c','h'],pairM=()=>ORD.filter(k=>S.pair.includes(k)).map(k=>MD[k]),dA=()=>pairM()[0],dB=()=>pairM()[1];
+const shown=()=>!S.cmp?[MD.e]:S.diff?pairM():[MD.e,MD.h,MD.c].filter(m=>m.n);
+const COL={e:['var(--ecol)','var(--ebar)'],h:['var(--hcol)','var(--hbar)'],c:['var(--ccol)','var(--cbar)']};
 const FIELD={t:'T',d:'D',h:'I',p:'P',a:'P',z:'Z'},FILE={T:'t2m',D:'d2m',I:'hi',P:'tp',Z:'z500'},LABEL={T:'2 m air temperature',D:'2 m dewpoint',I:'Heat index',P:'Precipitation',Z:'500 mb height'};
 // the three temperature-like fields (stored and coloured the same way, in °F) and which one the point chart and city table follow
 const TL=m=>m==='t'||m==='d'||m==='h',tKey=()=>TL(S.mode)?S.mode:'t',tArr=m=>m[FIELD[tKey()]];
@@ -240,7 +278,7 @@ const ramp=(stops,v)=>{if(v<=stops[0][0])return hex(stops[0][1]);for(let i=1;i<s
 const pBin=inch=>{let b=-1;for(let i=0;i<P_BINS.length;i++)if(inch>=P_BINS[i])b=i;return b};
 const mmOf=c=>(c/30)**2;
 const tLUT=new Uint8Array(256*3);for(let c=0;c<255;c++)tLUT.set(ramp(T_STOPS,c-60),c*3);
-const zLUT=new Uint8Array(256*3);for(let c=0;c<255;c++)zLUT.set(ramp(Z_STOPS,4600+6*c),c*3);
+const ZOFF=4000,ZNA=65535,zLUT=new Uint8Array(2601*3);for(let c=0;c<=2600;c++)zLUT.set(ramp(Z_STOPS,ZOFF+c),c*3);
 const pLUT=new Int8Array(256);for(let c=0;c<255;c++)pLUT[c]=pBin(mmOf(c)/25.4);pLUT[255]=-1;
 const PRGB=P_COLS.map(hex);
 const fmtZ=m=>`${Math.round(m/10)} dam`;
@@ -258,15 +296,18 @@ async function gunzip(u){if(!(u[0]===0x1f&&u[1]===0x8b))return u;if(!('Decompres
 // ---- map panels: one per model, sharing one view (zoom and position), time and selected point
 function mkPanel(id,m){const el=$(id),cv=el.querySelector('canvas'),src=document.createElement('canvas');
  return{el,m,cv,ctx:cv.getContext('2d'),src,sctx:src.getContext('2d'),ov:el.querySelector('svg.ov'),tip:el.querySelector('.tip'),load:el.querySelector('.load'),img:null,ZCAND:null}}
-const PN=[mkPanel('map',MD.e),mkPanel('map2',MD.h),mkPanel('map3',MD.d)];
-const live=()=>S.diff?[PN[2]]:S.cmp?[PN[0],PN[1]]:[PN[0]];
-const panelOf=m=>PN.find(p=>p.m===m);
+const PN=[mkPanel('map',MD.e),mkPanel('map2',MD.h),mkPanel('map4',MD.c),mkPanel('map3',null)],PD=PN[3];// PD: the difference map
+const live=()=>S.diff?[PD]:S.cmp?PN.slice(0,3):[PN[0]];
+const panelOf=m=>S.diff?PD:PN.find(p=>p.m===m);
 function showLoad(p,txt,frac){p.load.style.display='grid';p.load.querySelector('.ltxt').textContent=txt;p.load.querySelector('i').style.display=frac==null?'none':'';p.load.querySelector('.lbar').style.width=Math.min(100,(frac||0)*100)+'%'}
 const hideLoad=p=>{p.load.style.display='none'};
-const sizesOf=m=>(m.key==='e'?M.sizes:(M.hrrr&&M.hrrr.sizes))||{};
+// 500 mb height file: for each time, the first column as uint16 (metres above 4000), then each row's steps from the column to its left as uint8 + 128
+function decZ(u){const per=NY*2+NY*(NX-1),nt=Math.floor(u.length/per),Z=new Uint16Array(nt*NX*NY);
+ for(let t=0;t<nt;t++){const o=t*per,so=o+2*NY,zo=t*NX*NY;for(let r=0;r<NY;r++){let v=u[o+2*r]|u[o+2*r+1]<<8;const ro=zo+r*NX,sr=so+r*(NX-1);Z[ro]=v;for(let c=1;c<NX;c++){v+=u[sr+c-1]-128;Z[ro+c]=v}}}return Z}
+const sizesOf=m=>(m.key==='e'?M.sizes:m.key==='h'?(M.hrrr&&M.hrrr.sizes):(M.hrrrcast&&M.hrrrcast.sizes))||{};
 function need(m,F){if(m[F])return Promise.resolve(m[F]);if(m.req[F])return m.req[F];const f=FILE[F],sz=sizesOf(m)[f];if(!sz)return null;const p=panelOf(m);
  const label=`${m.name} ${LABEL[F].toLowerCase()}`,prog=got=>{if(FIELD[S.mode]===F&&live().includes(p)&&S.k<m.n)showLoad(p,`${label}: ${(got/1e6).toFixed(1)} of ${(sz/1e6).toFixed(1)} MB`,got/sz)};
- m.req[F]=(async()=>{try{m[F]=await gunzip(await getBytes(`data/${m.file}${f}.u8.gz?v=${encodeURIComponent(M.id)}`,prog));render();return m[F]}
+ m.req[F]=(async()=>{try{const raw=await gunzip(await getBytes(`data/${m.file}${f}${F==='Z'?'.d16.gz':'.u8.gz'}?v=${encodeURIComponent(M.id)}`,prog));m[F]=F==='Z'?decZ(raw):raw;render();return m[F]}
   catch(err){m.req[F]=null;showLoad(p,`Could not load the ${m.name} ${LABEL[F].toLowerCase()}: ${err.message}`);throw err}})();m.req[F].catch(()=>{});return m.req[F]}
 
 const V={z:1,x:0,y:0},ZMAX=16;// zoom, and the view's top-left corner in grid squares
@@ -282,16 +323,28 @@ function draw(){if(!NX)return;for(const p of live()){const b=p.cv.getBoundingCli
  zlabels(p,1/k,w,h);
  p.ov.querySelector('.pick').setAttribute('r',8*k);p.ov.querySelector('.hov').setAttribute('r',6*k);
  p.cv.style.touchAction=V.z>1?'none':'pan-y';p.cv.classList.toggle('grab',V.z>1)}
- $('z-in').disabled=V.z>=ZMAX;$('z-out').disabled=$('z-all').disabled=V.z<=1}
+ $('z-in').disabled=V.z>=ZMAX;$('z-out').disabled=$('z-all').disabled=V.z<=1;if(fitOn())schedFit()}
 PN.forEach(p=>new ResizeObserver(()=>draw()).observe(p.el));
 function baseRGB(){const s=getComputedStyle($('map')).backgroundColor.match(/\d+/g);return s?s.slice(0,3).map(Number):[232,235,238]}
 
 // ---- values
 function accumulate(m,k){if(m.accK===k)return m.acc;const N=NX*NY;if(!m.acc||k<m.accK){m.acc=new Float32Array(N);m.accK=0}for(let t=m.accK+1;t<=k;t++){const off=t*N;for(let i=0;i<N;i++){const c=m.P[off+i];if(c!==255)m.acc[i]+=mmOf(c)}}m.accK=k;return m.acc}
 function valAt(m,i,k=S.k,mode=S.mode){if(k>=m.n)return null;const N=NX*NY;
- if(mode==='z'){if(!m.Z)return null;const c=m.Z[k*N+i];return c===255?null:4600+6*c}
+ if(mode==='z'){if(!m.Z)return null;const c=m.Z[k*N+i];return c===ZNA?null:ZOFF+c}
  if(TL(mode)){const A=m[FIELD[mode]];if(!A)return null;const c=A[k*N+i];return c===255?null:c-60}
  if(!m.P)return null;if(mode==='a')return k===0?0:accumulate(m,k)[i];const c=m.P[k*N+i];return c===255?null:mmOf(c)}
+// ---- 500 mb height minus its zonal mean: the mean over all the map's squares in the same 0.25° latitude band, per model and time
+let BAND=null,NB=0;
+function bands(){if(BAND)return BAND;const N=NX*NY,lat=new Float32Array(N);let lo=90;for(let r=0;r<NY;r++)for(let c=0;c<NX;c++){const la=lcc(c,r)[0];lat[r*NX+c]=la;if(la<lo)lo=la}
+ BAND=new Uint16Array(N);for(let i=0;i<N;i++){const b=Math.floor((lat[i]-lo)/0.25);BAND[i]=b;if(b>=NB)NB=b+1}return BAND}
+function anomOf(m,k){if(!m.AK)m.AK=new Map();if(m.AK.has(k))return m.AK.get(k);const B=bands(),N=NX*NY,off=k*N,s=new Float64Array(NB),n=new Uint32Array(NB),a=new Float32Array(N);
+ for(let i=0;i<N;i++){const c=m.Z[off+i];if(c!==ZNA){s[B[i]]+=c;n[B[i]]++}}
+ for(let i=0;i<N;i++){const c=m.Z[off+i];a[i]=c===ZNA?NaN:c-s[B[i]]/n[B[i]]}
+ if(m.AK.size>=8)m.AK.delete(m.AK.keys().next().value);m.AK.set(k,a);return a}
+const zAnom=()=>S.mode==='z'&&S.anom;
+// what a 500 mb map shows at a square: the height, or with Minus zonal mean on, the height minus the zonal mean (m)
+function zv(m,i,k=S.k){if(k>=m.n||!m.Z)return null;if(!S.anom)return valAt(m,i,k,'z');const v=anomOf(m,k)[i];return v===v?v:null}
+const fmtA=v=>`${v>=0.05?'+':v<=-0.05?'−':'±'}${Math.abs(v/10).toFixed(1)} dam`;
 const fmtV=v=>v==null?'—':S.mode==='z'?fmtZ(v):TL(S.mode)?fmtT(v):fmtP(v);
 // differences are taken between the rounded numbers shown, so they always add up on screen
 const shownT=f=>Math.round(S.si?(f-32)*5/9:f),shownZ=m=>Math.round(m/10);
@@ -299,44 +352,68 @@ function sdiff(a,b){if(a==null||b==null)return'—';const d=a-b,sg=x=>x>0?'+':x<
  if(TL(S.mode)){const r=shownT(a)-shownT(b);return`${sg(r)}${Math.abs(r)}°${S.si?'C':'F'}`}
  if(S.mode==='z'){const r=shownZ(a)-shownZ(b);return`${sg(r)}${Math.abs(r)} dam`}
  const s=fmtP(Math.abs(d));return s.startsWith('0 ')?'±0':`${sg(d)}${s}`}
-function diffText(a,b){if(a==null||b==null)return'';const E='Nested-EAGLE',d=a-b;
- if(TL(S.mode)){const r=shownT(a)-shownT(b),n=`${Math.abs(r)}°${S.si?'C':'F'}`;if(!r)return'The two models agree to the nearest degree.';
-  return S.mode==='t'?`${E} is ${n} ${r>0?'warmer':'colder'} than HRRR.`:S.mode==='d'?`${E}’s dewpoint is ${n} ${r>0?'higher (more humid)':'lower (drier)'} than HRRR’s.`:`${E}’s heat index is ${n} ${r>0?'higher':'lower'} than HRRR’s.`}
- if(S.mode==='z'){const r=shownZ(a)-shownZ(b);return r?`${E} is ${Math.abs(r)} dam ${r>0?'higher':'lower'} than HRRR.`:'The two models are within 1 dam.'}
- const s=fmtP(Math.abs(d));if(s.startsWith('0 '))return a<0.254&&b<0.254?'Neither model has measurable precipitation.':'The two models are within '+(S.si?'0.25 mm.':'0.01 in.');return`${E} has ${s} ${d>0?'more':'less'} than HRRR.`}
+function diffText(a,b,ma,mb){if(a==null||b==null)return'';const E=ma.name,B=mb.name,d=a-b;
+ if(TL(S.mode)){const r=shownT(a)-shownT(b),n=`${Math.abs(r)}°${S.si?'C':'F'}`;if(!r)return`${E} and ${B} agree to the nearest degree.`;
+  return S.mode==='t'?`${E} is ${n} ${r>0?'warmer':'colder'} than ${B}.`:S.mode==='d'?`${E}’s dewpoint is ${n} ${r>0?'higher (more humid)':'lower (drier)'} than ${B}’s.`:`${E}’s heat index is ${n} ${r>0?'higher':'lower'} than ${B}’s.`}
+ if(S.mode==='z'){const r=shownZ(a)-shownZ(b);return r?`${E} is ${Math.abs(r)} dam ${r>0?'higher':'lower'} than ${B}.`:`${E} and ${B} are within 1 dam.`}
+ const s=fmtP(Math.abs(d));if(s.startsWith('0 '))return a<0.254&&b<0.254?`Neither ${E} nor ${B} has measurable precipitation.`:`${E} and ${B} are within ${S.si?'0.25 mm':'0.01 in'}.`;return`${E} has ${s} ${d>0?'more':'less'} than ${B}.`}
 
 // ---- drawing a panel
 function colorize(p){const m=p.m,N=NX*NY,d=p.img.data,k=S.k,base=baseRGB(),off=k*N;
- if(TL(S.mode)||S.mode==='z'){const A=S.mode==='z'?m.Z:m[FIELD[S.mode]],L=S.mode==='z'?zLUT:tLUT;for(let i=0;i<N;i++){const c=A[off+i],j=i*4;if(c===255){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{d[j]=L[c*3];d[j+1]=L[c*3+1];d[j+2]=L[c*3+2]}d[j+3]=255}}
+ if(S.mode==='z'){const sc=S.sc;
+  if(S.anom){const a=anomOf(m,k),mx=mxNow();for(let i=0;i<N;i++){const v=a[i],j=i*4;if(v!==v){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{const q=Math.round(Math.max(-1,Math.min(1,v/mx))*100+100)*3;d[j]=DLT[q];d[j+1]=DLT[q+1];d[j+2]=DLT[q+2]}d[j+3]=255}}
+  else{// fitted: the view's range [lo, hi] is stretched over the whole colour scale (4860-6030 m)
+   const f=sc&&sc.lo!=null?(ZTOP-ZBOT)/(sc.hi-sc.lo):1,b0=sc&&sc.lo!=null?sc.lo:ZBOT,Z=m.Z;
+   for(let i=0;i<N;i++){const c=Z[off+i],j=i*4;if(c===ZNA){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{const q=Math.max(0,Math.min(2600,Math.round(ZBOT+(ZOFF+c-b0)*f-ZOFF)))*3;d[j]=zLUT[q];d[j+1]=zLUT[q+1];d[j+2]=zLUT[q+2]}d[j+3]=255}}}
+ else if(TL(S.mode)){const A=m[FIELD[S.mode]],L=tLUT;for(let i=0;i<N;i++){const c=A[off+i],j=i*4;if(c===255){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{d[j]=L[c*3];d[j+1]=L[c*3+1];d[j+2]=L[c*3+2]}d[j+3]=255}}
  else{const a=S.mode==='a'?accumulate(m,k):null;for(let i=0;i<N;i++){const b=a?pBin(a[i]/25.4):pLUT[m.P[off+i]],j=i*4,col=b<0?base:PRGB[b];d[j]=col[0];d[j+1]=col[1];d[j+2]=col[2];d[j+3]=255}}
  p.sctx.putImageData(p.img,0,0)}
 function paint(p){const m=p.m,F=FIELD[S.mode];
- if(S.k>=m.n){p.sctx.clearRect(0,0,NX,NY);zlines(p);showLoad(p,m.n?`${m.name} forecasts end at hour ${(m.n-1)*6}.`:`${m.name} isn't available for this run.`);return}
+ if(S.k>=m.n){p.sctx.clearRect(0,0,NX,NY);zlines(p);showLoad(p,m.n?endsAt(m):`${m.name} isn't available for this run.`);return}
  if(!m[F]){const pr=need(m,F);if(!pr)showLoad(p,m.key==='e'?`${LABEL[F]} will appear after the next update of this page.`:`${m.name} ${LABEL[F].toLowerCase()} isn't available for this run.`);else if(p.load.style.display==='none')showLoad(p,`${m.name} ${LABEL[F].toLowerCase()}…`,0);return}
  hideLoad(p);colorize(p);zlines(p)}
-// ---- difference map: Nested-EAGLE − HRRR, on a diverging scale that stops getting darker at ±DMAX
+// ---- difference map: Nested-EAGLE − the comparison model, on a diverging scale that stops getting darker at ±DMAX
 const DIV_T=[[-1,'#2166ac'],[-.5,'#67a9cf'],[-.15,'#d1e5f0'],[0,'#f7f7f7'],[.15,'#fddbc7'],[.5,'#ef8a62'],[1,'#b2182b']];
 const DIV_P=[[-1,'#8c510a'],[-.5,'#d8b365'],[-.15,'#f6e8c3'],[0,'#f5f5f5'],[.15,'#c7eae5'],[.5,'#5ab4ac'],[1,'#01665e']];
 const divLUT=st=>{const L=new Uint8Array(201*3);for(let j=0;j<=200;j++)L.set(ramp(st,j/100-1),j*3);return L};
 const DLT=divLUT(DIV_T),DLP=divLUT(DIV_P),isP=()=>S.mode==='p'||S.mode==='a';
 const DMAX={t:10,d:10,h:10,p:12.7,a:25.4,z:60};// °F, mm, m
-const diffAt=(i,k=S.k)=>{const a=valAt(MD.e,i,k),b=valAt(MD.h,i,k);return a==null||b==null?null:a-b};
-function paintDiff(p){const E=MD.e,H=MD.h,F=FIELD[S.mode];
- if(S.k>=H.n){p.sctx.clearRect(0,0,NX,NY);showLoad(p,`HRRR forecasts end at hour ${(H.n-1)*6}.`);return}
- for(const m of[E,H])if(!m[F]){if(!need(m,F)){showLoad(p,`The ${m.name} ${LABEL[F].toLowerCase()} isn't available for this run${m.key==='e'?' yet; it will appear after the next update of this page':''}.`);return}}
- if(!E[F]||!H[F]){showLoad(p,`Loading ${LABEL[F].toLowerCase()} for both models…`,null);return}
- hideLoad(p);const N=NX*NY,d=p.img.data,base=baseRGB(),mx=DMAX[S.mode],L=isP()?DLP:DLT;
+const diffAt=(i,k=S.k)=>{const A=dA(),B=dB();if(!B)return null;const f=zAnom()?zv:valAt,a=f(A,i,k),b=f(B,i,k);return a==null||b==null?null:a-b};
+const ZBOT=4860,ZTOP=6030,ZA_MAX=240;// the 500 mb colour scale's ends, and the fixed scale for Minus zonal mean (m)
+// ---- colour scale: fixed, or fitted to the values in the part of the map on screen (difference maps and 500 mb height)
+const fitOK=()=>S.diff||S.mode==='z',fitOn=()=>S.fit&&fitOK();
+const mxNow=()=>S.sc&&S.sc.mx!=null?S.sc.mx:S.diff?DMAX[S.mode]:ZA_MAX;
+const NICE=[1,1.2,1.5,2,2.5,3,4,5,6,8,10],niceUp=x=>{if(!(x>0))return 1;const e=10**Math.floor(Math.log10(x));return NICE.find(n=>n*e>=x*(1-1e-9))*e};
+const dU=()=>TL(S.mode)?(S.si?5/9:1):S.mode==='z'?0.1:(S.si?1:1/25.4);// display units per stored unit (°F, mm, m)
+function visVals(f){const x0=Math.max(0,Math.floor(V.x)),y0=Math.max(0,Math.floor(V.y)),x1=Math.min(NX,Math.ceil(V.x+NX/V.z)),y1=Math.min(NY,Math.ceil(V.y+NY/V.z)),st=Math.max(1,Math.round(Math.sqrt((x1-x0)*(y1-y0)/40000))),out=[];
+ for(let r=y0;r<y1;r+=st)for(let c=x0;c<x1;c+=st){const v=f(r*NX+c);if(v!=null&&v===v)out.push(v)}return out}
+const pct=(a,q)=>a[Math.min(a.length-1,Math.max(0,Math.floor(q*(a.length-1))))];
+function computeFit(){if(!fitOn()||S.k>maxK())return null;
+ if(S.diff||S.anom){const v=(S.diff?visVals(i=>diffAt(i)):live().flatMap(p=>visVals(i=>zv(p.m,i)))).map(Math.abs).sort((a,b)=>a-b);if(!v.length)return null;
+  const u=dU();return{mx:niceUp(pct(v,.98)*u)/u}}
+ const v=live().flatMap(p=>visVals(i=>valAt(p.m,i,S.k,'z'))).sort((a,b)=>a-b);if(!v.length)return null;
+ let lo=pct(v,.01),hi=pct(v,.99);const st=niceUp(Math.max(hi-lo,30)/5/10)*10;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(hi-lo<2*st)hi=lo+2*st;return{lo,hi,st}}
+let fitT=0;function schedFit(){clearTimeout(fitT);fitT=setTimeout(()=>{if(JSON.stringify(computeFit())!==JSON.stringify(S.sc))render()},150)}
+const endsAt=m=>m.part?`${m.name} is only published to hour ${(m.n-1)*6} so far. Later hours are added as NOAA releases them.`:`${m.name} forecasts end at hour ${(m.n-1)*6}.`;
+function paintDiff(p){const A=dA(),B=dB(),F=FIELD[S.mode],msg=t=>{p.sctx.clearRect(0,0,NX,NY);showLoad(p,t)};
+ if(!B)return msg('Choose a second model above to see the difference.');
+ for(const m of[A,B])if(S.k>=m.n)return msg(endsAt(m));
+ for(const m of[A,B])if(!m[F]&&!need(m,F))return msg(`${m.name} ${LABEL[F].toLowerCase()} isn't available for this run${m.key==='e'?' yet; it will appear after the next update of this page':''}.`);
+ if(!A[F]||!B[F]){if(p.load.style.display==='none')showLoad(p,`Loading ${LABEL[F].toLowerCase()} for both models…`,null);return}
+ hideLoad(p);const N=NX*NY,d=p.img.data,base=baseRGB(),mx=mxNow(),L=isP()?DLP:DLT;
  for(let i=0;i<N;i++){const v=diffAt(i),j=i*4;if(v==null){d[j]=base[0];d[j+1]=base[1];d[j+2]=base[2]}else{const q=Math.round(Math.max(-1,Math.min(1,v/mx))*100+100)*3;d[j]=L[q];d[j+1]=L[q+1];d[j+2]=L[q+2]}d[j+3]=255}
  p.sctx.putImageData(p.img,0,0)}
 // a difference in display units: signed, or unsigned for the typical size
 function fmtD(v,signed=true){const s=signed?(v>0.005?'+':v<-0.005?'−':'±'):'',a=Math.abs(v);
  if(TL(S.mode))return`${s}${(S.si?a*5/9:a).toFixed(1)}°${S.si?'C':'F'}`;if(S.mode==='z')return`${s}${(a/10).toFixed(1)} dam`;return S.si?`${s}${a.toFixed(1)} mm`:`${s}${(a/25.4).toFixed(2)} in`}
 function meanDiff(){let n=0,sum=0,sq=0;for(const i of US){const v=diffAt(i);if(v==null)continue;n++;sum+=v;sq+=v*v}return n?[sum/n,Math.sqrt(sq/n)]:null}
-function render(){if(!MD.e.T)return;for(const p of live())(p===PN[2]?paintDiff:paint)(p);draw();stats();legend();table();side();when();postH()}
+function render(){if(!MD.e.T)return;
+ if(S.mode==='z'&&S.anom)for(const p of live())for(const m of p===PD?pairM():[p.m])if(m.Z&&S.k<m.n)anomOf(m,S.k);
+ S.sc=fitOn()?computeFit():null;controls();for(const p of live())(p===PD?paintDiff:paint)(p);draw();stats();legend();table();side();when();postH()}
 
-// ---- 500 mb contours: every 60 m, on a half-resolution, lightly smoothed copy of the field (hides the 6 m storage steps)
+// ---- 500 mb contours: every 60 m, on a half-resolution, lightly smoothed copy of the field (smoother lines)
 function zcont(m,k){if(m.ZK.has(k))return m.ZK.get(k);const N=NX*NY,off=k*N,W=NX>>1,H=NY>>1,f=new Float32Array(W*H),g=new Float32Array(W*H),Z=m.Z;
- for(let r=0;r<H;r++)for(let c=0;c<W;c++){let s=0,n=0;for(let q=0;q<4;q++){const v=Z[off+(2*r+(q>>1))*NX+2*c+(q&1)];if(v!==255){s+=v;n++}}f[r*W+c]=n?4600+6*s/n:NaN}
+ for(let r=0;r<H;r++)for(let c=0;c<W;c++){let s=0,n=0;for(let q=0;q<4;q++){const v=Z[off+(2*r+(q>>1))*NX+2*c+(q&1)];if(v!==ZNA){s+=v;n++}}f[r*W+c]=n?ZOFF+s/n:NaN}
  for(let r=0;r<H;r++)for(let c=0;c<W;c++){let s=0,n=0;for(let dr=-1;dr<=1;dr++)for(let dc=-1;dc<=1;dc++){const rr=r+dr,cc=c+dc;if(rr<0||cc<0||rr>=H||cc>=W)continue;const v=f[rr*W+cc];if(v===v){s+=v;n++}}g[r*W+c]=n?s/n:NaN}
  const P=[],lab=new Map(),ST=60,f1=v=>v.toFixed(1);
  for(let r=0;r<H-1;r++)for(let c=0;c<W-1;c++){const a=g[r*W+c],b=g[r*W+c+1],e=g[(r+1)*W+c+1],d=g[(r+1)*W+c];if(!(a===a&&b===b&&e===e&&d===d))continue;
@@ -359,35 +436,42 @@ function zlabels(p,s,w,h){const zl=p.ov.querySelector('.zl');if(!zl)return;if(!p
 // ---- summary figures
 const llOf=i=>{const[la,lo]=lcc(i%NX,Math.floor(i/NX));return fmtLL(la,lo)};
 function statsOf(m){const N=NX*NY,k=S.k,off=k*N;if(k>=m.n)return null;
- if(S.mode==='z'){if(!m.Z)return null;let lo=999,hi=-1,li=0,hI=0;for(let i=0;i<N;i++){const c=m.Z[off+i];if(c===255)continue;if(c<lo){lo=c;li=i}if(c>hi){hi=c;hI=i}}
-  return[[fmtZ(4600+6*lo),'Lowest 500 mb height',li],[fmtZ(4600+6*hi),'Highest 500 mb height',hI]]}
+ if(S.mode==='z'){if(!m.Z)return null;let lo=1e9,hi=-1,li=0,hI=0;for(let i=0;i<N;i++){const c=m.Z[off+i];if(c===ZNA)continue;if(c<lo){lo=c;li=i}if(c>hi){hi=c;hI=i}}
+  return[[fmtZ(ZOFF+lo),'Lowest 500 mb height',li],[fmtZ(ZOFF+hi),'Highest 500 mb height',hI]]}
  const A=tArr(m);if(!A)return null;let lo=1e9,hi=-1e9,li=0,hI=0,wet=0,wmax=-1,wi=0;const a=S.mode==='a'&&m.P?accumulate(m,k):null;
  for(const i of US){const c=A[off+i];if(c!==255){if(c<lo){lo=c;li=i}if(c>hi){hi=c;hI=i}}if(m.P){const mm=a?a[i]:(m.P[off+i]===255?0:mmOf(m.P[off+i]));if(mm>=0.254)wet++;if(mm>wmax){wmax=mm;wi=i}}}
  const it=tKey()==='t'?[[fmtT(lo-60),'Coldest',li],[fmtT(hi-60),'Warmest',hI]]:[[fmtT(lo-60),`Lowest ${TNAME[tKey()]}`,li],[fmtT(hi-60),`Highest ${TNAME[tKey()]}`,hI]];
  if(m.P&&k>0)it.push([fmtP(wmax),a?'Most precipitation so far':'Wettest 6 hours',wi],[`${Math.round(wet/US.length*100)}%`,a?'of the lower 48 with precipitation so far':'of the lower 48 with precipitation in these 6 hours',null]);
  else it.push([m.P?'—':'…',m.P?'No precipitation at hour 0':'Loading precipitation…',null]);return it}
-function stats(){const A=statsOf(MD.e);if(!A)return;const fg=$('figs');fg.classList.toggle('cmp',S.cmp);
- if(!S.cmp){fg.innerHTML=A.map(x=>`<button data-i="${x[2]??''}"><b>${esc(x[0])}</b><span>${esc(x[2]!=null?`${x[1]} · ${llOf(x[2])}`:x[1])}</span></button>`).join('');return}
- const B=statsOf(MD.h);
- fg.innerHTML=A.map((x,n)=>{const y=B&&B[n],lab=x[2]==null?x[1]:`${x[1]}${S.mode==='z'?' on the map':' in the lower 48'}`;
-  return`<button data-i="${x[2]??''}"><b><em class="e">${esc(x[0])}</em><i>vs</i><em class="h">${esc(y?y[0]:'…')}</em></b><span>${esc(lab)} · Nested-EAGLE vs HRRR</span></button>`}).join('');
- const md=S.diff&&S.k<MD.h.n&&MD.e[FIELD[S.mode]]&&MD.h[FIELD[S.mode]]&&!(isP()&&S.k===0)?meanDiff():null;
- if(md)fg.innerHTML+=`<button data-i=""><b>${esc(fmtD(md[0]))}<i>±</i>${esc(fmtD(md[1],false))}</b><span>Average Nested-EAGLE − HRRR over the lower 48, ± typical size of the difference</span></button>`}
+function stats(){const sh=shown(),L=sh.map(statsOf),T0=L.find(Boolean);if(!T0)return;const fg=$('figs');fg.classList.toggle('cmp',S.cmp);
+ if(!S.cmp){fg.innerHTML=T0.map(x=>`<button data-i="${x[2]??''}"><b>${esc(x[0])}</b><span>${esc(x[2]!=null?`${x[1]} · ${llOf(x[2])}`:x[1])}</span></button>`).join('');return}
+ fg.innerHTML=T0.map((x,n)=>`<button data-i="${x[2]??''}"><b class="mv">${sh.map((m,j)=>`<em class="${m.key}">${esc(L[j]&&L[j][n]?L[j][n][0]:S.k>=m.n?'—':'…')}<span>${esc(m.name)}</span></em>`).join('')}</b><span>${esc(x[2]==null?x[1]:`${x[1]}${S.mode==='z'?' on the map':' in the lower 48'}`)}</span></button>`).join('');
+ const md=S.diff&&sh.length===2&&!(isP()&&S.k===0)?meanDiff():null;
+ if(md)fg.innerHTML+=`<button data-i=""><b>${esc(fmtD(md[0]))}<i>±</i>${esc(fmtD(md[1],false))}</b><span>Average ${esc(sh[0].name)} − ${esc(sh[1].name)} over the lower 48${zAnom()?', zonal means removed':''}, ± typical size of the difference</span></button>`}
 $('figs').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.i!==''){const i=+b.dataset.i;pick(i%NX,Math.floor(i/NX),null)}});
 
+const dkey=()=>{const n=dB()?dA().name:'';return!n?'':isP()?`green: ${n} wetter · brown: drier`:S.mode==='t'?`red: ${n} warmer · blue: colder`:S.mode==='d'?`red: ${n} more humid · blue: drier`:`red: ${n} higher · blue: lower`};
+const nfmt=v=>String(+v.toPrecision(3));
+function divBar(mx,st,unitName){const pc=u=>((u+1)/2*100).toFixed(2)+'%',u=dU(),D=mx*u,sg=v=>v>0?'+'+nfmt(v):v<0?'−'+nfmt(-v):'0';
+ $('bar').className='bar';$('bar').innerHTML=`<div style="background:linear-gradient(90deg,${st.map(([x,c])=>`${c} ${pc(x)}`).join(',')})"></div>`+[-D,-D/2,0,D/2,D].map(v=>`<span style="left:${pc(v/D)}">${sg(v)}</span>`).join('');$('lunit').textContent=unitName}
 function legend(){const bar=$('bar');
+ if(S.mode==='z'&&S.anom&&!S.diff){divBar(mxNow(),DIV_T,'dam from zonal mean');return}
+ if(S.diff&&S.sc){divBar(S.sc.mx,isP()?DIV_P:DIV_T,(TL(S.mode)?(S.si?'°C':'°F'):S.mode==='z'?'dam':isP()&&!S.si?'in':'mm')+' difference'+(zAnom()?' (zonal means removed)':''));
+  $('dkey').textContent=dkey();return}
  if(S.diff){const mx=DMAX[S.mode],st=isP()?DIV_P:DIV_T,pc=u=>((u+1)/2*100).toFixed(2)+'%',sg=v=>v>0?'+'+v:v<0?'−'+(-v):'0';
   // label values in display units, and their size in stored units (°F, mm, m)
   const [vals,toStored,unit]=TL(S.mode)?(S.si?[[-5,-2.5,0,2.5,5],v=>v*9/5,'°C']:[[-10,-5,0,5,10],v=>v,'°F']):S.mode==='z'?[[-6,-3,0,3,6],v=>v*10,'dam']:
    S.si?(S.mode==='p'?[[-12,-6,0,6,12],v=>v,'mm']:[[-25,-12,0,12,25],v=>v,'mm']):(S.mode==='p'?[[-0.5,-0.25,0,0.25,0.5],v=>v*25.4,'in']:[[-1,-0.5,0,0.5,1],v=>v*25.4,'in']);
   bar.className='bar';bar.innerHTML=`<div style="background:linear-gradient(90deg,${st.map(([u,c])=>`${c} ${pc(u)}`).join(',')})"></div>`+vals.map(v=>`<span style="left:${pc(Math.max(-1,Math.min(1,toStored(v)/mx)))}">${sg(v)}</span>`).join('');
-  $('lunit').textContent=unit+' difference';
-  $('dkey').textContent=isP()?'green: Nested-EAGLE wetter · brown: drier':S.mode==='t'?'red: Nested-EAGLE warmer · blue: colder':S.mode==='d'?'red: Nested-EAGLE more humid · blue: drier':'red: Nested-EAGLE higher · blue: lower';return}
- if(S.mode==='z'){const lo=4860,hi=6030,pc=m=>((m-lo)/(hi-lo)*100).toFixed(2)+'%';bar.className='bar';bar.innerHTML=`<div style="background:linear-gradient(90deg,${Z_STOPS.map(([m,c])=>`${c} ${pc(m)}`).join(',')})"></div>`+[492,510,528,546,564,582,600].map(v=>`<span style="left:${pc(v*10)}">${v}</span>`).join('');$('lunit').textContent='dam';return}
+  $('lunit').textContent=unit+' difference'+(zAnom()?' (zonal means removed)':'');
+  $('dkey').textContent=dkey();return}
+ if(S.mode==='z'){const pz=m=>((m-ZBOT)/(ZTOP-ZBOT)*100).toFixed(2)+'%',sc=S.sc&&S.sc.lo!=null?S.sc:null,lo=sc?sc.lo:ZBOT,hi=sc?sc.hi:ZTOP,pc=m=>((m-lo)/(hi-lo)*100).toFixed(2)+'%';
+  const labs=sc?Array.from({length:Math.round((hi-lo)/sc.st)+1},(_,j)=>lo+j*sc.st):[4920,5100,5280,5460,5640,5820,6000];
+  bar.className='bar';bar.innerHTML=`<div style="background:linear-gradient(90deg,${Z_STOPS.map(([m,c])=>`${c} ${pz(m)}`).join(',')})"></div>`+labs.map(v=>`<span style="left:${pc(v)}">${nfmt(v/10)}</span>`).join('');$('lunit').textContent='dam';return}
  if(TL(S.mode)){const lo=-40,hi=115,pc=f=>((f-lo)/(hi-lo)*100).toFixed(2)+'%';bar.className='bar';bar.innerHTML=`<div style="background:linear-gradient(90deg,${T_STOPS.map(([f,c])=>`${c} ${pc(f)}`).join(',')})"></div>`+(S.si?[-40,-30,-20,-10,0,10,20,30,40]:[-40,-20,0,20,32,50,70,90,110]).map(v=>{const f=S.si?v*9/5+32:v;return f<lo||f>hi?'':`<span style="left:${pc(f)}">${v}</span>`}).join('');$('lunit').textContent=S.si?'°C':'°F'}
  else{bar.className='bar steps';const lab=S.si?P_BINS.map(v=>v*25.4<1?(v*25.4).toFixed(2).replace(/0$/,''):Math.round(v*25.4)):P_BINS;bar.innerHTML=`<div>${P_COLS.map(c=>`<s style="background:${c}"></s>`).join('')}</div>`+lab.map((v,i)=>`<span style="left:${(i/P_COLS.length*100).toFixed(2)}%">${v}</span>`).join('');$('lunit').textContent=S.si?'mm':'in'}}
 function when(){const t=new Date(M.times[S.k]);const loc=t.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'});const z=M.times[S.k].slice(11,13);
- $('when').innerHTML=`<b>${esc(loc)}</b><span>Forecast hour ${S.k*6} · ${z}Z${S.mode==='a'&&S.k?` · total since run start`:''}${S.cmp?' · both models':''}</span>`}
+ $('when').innerHTML=`<b>${esc(loc)}</b><span>Forecast hour ${S.k*6} · ${z}Z${S.mode==='a'&&S.k?` · total since run start`:''}</span>`}
 
 // ---- selected point
 function pick(c,r,name,ll,pos){S.pt={c,r,name,ll};const[pc,pr]=pos||[c,r];for(const p of PN){const g=p.ov.querySelector('.pick');if(!g)continue;g.setAttribute('cx',pc+.5);g.setAttribute('cy',pr+.5);g.style.display=''}ensureIn(pc+.5,pr+.5);side();table()}
@@ -395,16 +479,17 @@ function series(m,i,n=m.n){const N=NX*NY,A=tArr(m),t=[],p=[];for(let k=0;k<n;k++
 const lohi=s=>{const v=s.t.filter(x=>x!=null);return v.length?[Math.min(...v),Math.max(...v)]:[null,null]};
 const ptot=s=>s.p.some(v=>v!=null)?s.p.reduce((a,v)=>a+(v||0),0):null;
 function side(){if(!S.pt||!MD.e.T)return;const{c,r,name,ll}=S.pt,i=r*NX+c,[la,lo]=ll||lcc(c,r);$('pname').textContent=name||'Selected point';$('pll').textContent=fmtLL(la,lo);
- const E=MD.e,H=MD.h;
+ const E=MD.e;
  if(!S.cmp){$('pnow').className='now';$('pnow').textContent=fmtV(valAt(E,i));const s=series(E,i),[a,b]=lohi(s),tot=ptot(s);
   $('pfacts').className='facts';$('pfacts').innerHTML=`<div>10-day low<b>${a==null?'—':fmtT(a)}</b></div><div>10-day high<b>${b==null?'—':fmtT(b)}</b></div><div>10-day precip<b>${tot==null?'…':esc(fmtP(tot))}</b></div>`;
   S.mg={n:E.n,lines:[{t:s.t,col:'var(--head)'}],bars:[{p:s.p,col:'#3fa64a'}]};$('mgkey').textContent=`Line: ${TNAME[tKey()]}. Bars: 6-hour precipitation. Dashed: freezing. Click the chart to jump to that hour.`;drawMG();return}
- const n=Math.min(E.n,H.n),ve=valAt(E,i),vh=valAt(H,i),se=series(E,i,n),sh=series(H,i,n),[ea,eb]=lohi(se),[ha,hb]=lohi(sh),et=ptot(se),ht=ptot(sh),hrs=(n-1)*6;
- $('pnow').className='now2';$('pnow').innerHTML=`<div class="e"><span class="mk e"></span>Nested-EAGLE<b>${esc(fmtV(ve))}</b></div><div class="h"><span class="mk h"></span>HRRR<b>${esc(fmtV(vh))}</b></div><p class="diff">${esc(diffText(ve,vh))}</p>`;
+ // the chart runs to the longest model; lows, highs and totals cover the hours every model has
+ const sh=shown(),n=maxK()+1,nc=commonN(),hrs=(nc-1)*6,v=sh.map(m=>valAt(m,i)),sc=sh.map(m=>series(m,i,nc)),sf=sh.map(m=>series(m,i,n)),mk=m=>`<span class="mk ${m.key}"></span>`;
+ $('pnow').className='now2';$('pnow').innerHTML=sh.map((m,j)=>`<div class="${m.key}">${mk(m)} ${esc(m.name)}<b>${esc(fmtV(v[j]))}</b></div>`).join('')+sh.slice(1).map((m,j)=>`<p class="diff">${esc(diffText(v[0],v[j+1],sh[0],m))}</p>`).join('');
  const T=v=>v==null?'—':fmtT(v),Pp=v=>v==null?'…':esc(fmtP(v));
- $('pfacts').className='facts ft';$('pfacts').innerHTML=`<table><thead><tr><th></th><th>${hrs}-h low</th><th>${hrs}-h high</th><th>${hrs}-h precip</th></tr></thead><tbody><tr><td><span class="mk e"></span>Nested-EAGLE</td><td>${T(ea)}</td><td>${T(eb)}</td><td>${Pp(et)}</td></tr><tr><td><span class="mk h"></span>HRRR</td><td>${T(ha)}</td><td>${T(hb)}</td><td>${Pp(ht)}</td></tr></tbody></table>`;
- S.mg={n,lines:[{t:se.t,col:'var(--ecol)'},{t:sh.t,col:'var(--hcol)'}],bars:[{p:se.p,col:'var(--ebar)'},{p:sh.p,col:'var(--hbar)'}]};
- $('mgkey').innerHTML=`<span class="mk e"></span> Nested-EAGLE &nbsp;<span class="mk h"></span> HRRR. Lines: ${TNAME[tKey()]}. Bars: 6-hour precipitation. Dashed: freezing. Click the chart to jump to that hour.`;drawMG()}
+ $('pfacts').className='facts ft';$('pfacts').innerHTML=`<table><thead><tr><th></th><th>${hrs}-h low</th><th>${hrs}-h high</th><th>${hrs}-h precip</th></tr></thead><tbody>${sh.map((m,j)=>{const[a,b]=lohi(sc[j]);return`<tr><td>${mk(m)} ${esc(m.name)}</td><td>${T(a)}</td><td>${T(b)}</td><td>${Pp(ptot(sc[j]))}</td></tr>`}).join('')}</tbody></table>`;
+ S.mg={n,lines:sh.map((m,j)=>({t:sf[j].t,col:COL[m.key][0]})),bars:sh.map((m,j)=>({p:sf[j].p,col:COL[m.key][1]}))};
+ $('mgkey').innerHTML=sh.map(m=>`${mk(m)} ${esc(m.name)}`).join(' &nbsp;')+`. Lines: ${TNAME[tKey()]}. Bars: 6-hour precipitation. Dashed: freezing. Click the chart to jump to that hour.`;drawMG()}
 const mg=$('mg');
 function drawMG(){const G=S.mg;if(!G)return;const W=mg.clientWidth,H=mg.clientHeight;if(!W)return;const n=G.n,L=34,R=8,Tp=10,B=22,X=k=>L+(W-L-R)*k/Math.max(1,n-1);
  const conv=f=>S.si?(f-32)*5/9:f,tv=G.lines.flatMap(l=>l.t.filter(v=>v!=null).map(conv)),fr=conv(32);if(!tv.length)return;let lo=Math.min(...tv,fr),hi=Math.max(...tv,fr);const st=S.si?5:10;lo=Math.floor(lo/st)*st;hi=Math.ceil(hi/st)*st;if(hi-lo<st*2)hi=lo+st*2;
@@ -413,8 +498,8 @@ function drawMG(){const G=S.mg;if(!G)return;const W=mg.clientWidth,H=mg.clientHe
  o+=`<line x1="${L}" x2="${W-R}" y1="${Y(fr)}" y2="${Y(fr)}" stroke="var(--blue)" stroke-dasharray="4 3"/>`;
  if(n>13){const days=W<420?2:1;for(let k=0;k<n;k+=4*days){const d=new Date(M.times[k]);o+=`<line x1="${X(k)}" x2="${X(k)}" y1="${Tp}" y2="${H-B}" stroke="var(--rule)"/><text x="${X(k)}" y="${H-6}" text-anchor="middle">${esc(d.toLocaleDateString(undefined,{weekday:'short'}))} ${d.getDate()}</text>`}}
  else{const every=W<420?4:2;for(let k=0;k<n;k+=every){const d=new Date(M.times[k]);o+=`<line x1="${X(k)}" x2="${X(k)}" y1="${Tp}" y2="${H-B}" stroke="var(--rule)"/><text x="${X(k)}" y="${H-6}" text-anchor="${k===0?'start':k===n-1?'end':'middle'}">${esc(d.toLocaleString(undefined,{weekday:'short',hour:'numeric'}))}</text>`}}
- const gap=(W-L-R)/Math.max(1,n-1),nb=G.bars.length,bw=Math.max(2,gap*(nb>1?.36:.7));
- G.bars.forEach((b,j)=>b.p.forEach((v,k)=>{if(v&&v>=0.1){const x=X(k)+(nb>1?(j-.5)*bw:0)-bw/2;o+=`<rect x="${x}" y="${PY(v)}" width="${bw}" height="${(H-B)-PY(v)}" fill="${b.col}"/>`}}));
+ const gap=(W-L-R)/Math.max(1,n-1),nb=G.bars.length,bw=Math.max(2,gap*(nb>1?.72/nb:.7));
+ G.bars.forEach((b,j)=>b.p.forEach((v,k)=>{if(v&&v>=0.1){const x=X(k)+(j-(nb-1)/2)*bw-bw/2;o+=`<rect x="${x}" y="${PY(v)}" width="${bw}" height="${(H-B)-PY(v)}" fill="${b.col}"/>`}}));
  if(nb===1)o+=`<text x="${W-R}" y="${H-B-pH+10}" text-anchor="end">wettest 6 h ${esc(fmtP(Math.max(0,...pv)))}</text>`;
  G.lines.forEach(l=>{o+=`<polyline fill="none" stroke="${l.col}" stroke-width="2" points="${l.t.map((v,k)=>v==null?'':`${X(k)},${Y(conv(v))}`).join(' ')}"/>`});
  o+=`<line x1="${X(S.k)}" x2="${X(S.k)}" y1="${Tp}" y2="${H-B}" stroke="var(--blue)" stroke-width="2"/>`;
@@ -423,34 +508,46 @@ function drawMG(){const G=S.mg;if(!G)return;const W=mg.clientWidth,H=mg.clientHe
 new ResizeObserver(drawMG).observe(mg);
 
 // ---- city table
-function table(){if(!MD.e.T)return;const nowH=S.mode==='z'?'500 mb height':S.mode==='t'?'Air temp at selected hour':S.mode==='d'?'Dewpoint at selected hour':S.mode==='h'?'Heat index at selected hour':S.mode==='p'?'6 h precip':'Total so far';const E=MD.e,H=MD.h,head=$('ct').tHead,body=$('ct').tBodies[0];
+function table(){if(!MD.e.T)return;const nowH=S.mode==='z'?'500 mb height':S.mode==='t'?'Air temp at selected hour':S.mode==='d'?'Dewpoint at selected hour':S.mode==='h'?'Heat index at selected hour':S.mode==='p'?'6 h precip':'Total so far';const E=MD.e,head=$('ct').tHead,body=$('ct').tBodies[0];
  if(!S.cmp){head.innerHTML=`<tr><th>City</th><th>${nowH}</th><th>10-day low</th><th>10-day high</th><th>10-day precip</th></tr>`;
   body.innerHTML=M.cities.map((ct,n)=>{const i=ct.ri*NX+ct.ci,s=series(E,i),[a,b]=lohi(s),tot=ptot(s),on=S.pt&&S.pt.name===ct.name;
    return`<tr data-n="${n}" class="${on?'on':''}"><td>${esc(ct.name)}</td><td>${esc(fmtV(valAt(E,i)))}</td><td>${a==null?'—':fmtT(a)}</td><td>${b==null?'—':fmtT(b)}</td><td>${tot==null?'…':esc(fmtP(tot))}</td></tr>`}).join('');return}
- const n=Math.min(E.n,H.n),hrs=(n-1)*6,pair=(a,b,f)=>`${a==null?'—':esc(f(a))} <i>/</i> ${b==null?'—':esc(f(b))}`;
- head.innerHTML=`<tr><th rowspan="2">City</th><th colspan="3" class="grp">${nowH}</th><th colspan="3" class="grp">Next ${hrs} hours: Nested-EAGLE / HRRR</th></tr><tr><th><span class="mk e"></span> Nested-EAGLE</th><th><span class="mk h"></span> HRRR</th><th>Difference</th><th>Low</th><th>High</th><th>Precip</th></tr>`;
- body.innerHTML=M.cities.map((ct,k)=>{const i=ct.ri*NX+ct.ci,se=series(E,i,n),sh=series(H,i,n),[ea,eb]=lohi(se),[ha,hb]=lohi(sh),ve=valAt(E,i),vh=valAt(H,i),on=S.pt&&S.pt.name===ct.name;
-  return`<tr data-n="${k}" class="${on?'on':''}"><td>${esc(ct.name)}</td><td class="ve">${esc(fmtV(ve))}</td><td class="vh">${esc(fmtV(vh))}</td><td>${esc(sdiff(ve,vh))}</td><td>${pair(ea,ha,fmtT)}</td><td>${pair(eb,hb,fmtT)}</td><td>${pair(ptot(se),ptot(sh),fmtP)}</td></tr>`}).join('')}
+ const sh=shown(),n=commonN(),hrs=(n-1)*6,two=sh.length===2,join=(L,f)=>L.map(v=>v==null?'—':esc(f(v))).join(' <i>/</i> ');
+ head.innerHTML=`<tr><th rowspan="2">City</th><th colspan="${sh.length+(two?1:0)}" class="grp">${nowH}</th><th colspan="3" class="grp">Next ${hrs} hours: ${sh.map(m=>esc(m.name)).join(' / ')}</th></tr><tr>${sh.map(m=>`<th><span class="mk ${m.key}"></span> ${esc(m.name)}</th>`).join('')}${two?'<th>Difference</th>':''}<th>Low</th><th>High</th><th>Precip</th></tr>`;
+ body.innerHTML=M.cities.map((ct,k)=>{const i=ct.ri*NX+ct.ci,s=sh.map(m=>series(m,i,n)),lh=s.map(lohi),v=sh.map(m=>valAt(m,i)),on=S.pt&&S.pt.name===ct.name;
+  return`<tr data-n="${k}" class="${on?'on':''}"><td>${esc(ct.name)}</td>${v.map(x=>`<td class="v">${esc(fmtV(x))}</td>`).join('')}${two?`<td>${esc(sdiff(v[0],v[1]))}</td>`:''}<td>${join(lh.map(x=>x[0]),fmtT)}</td><td>${join(lh.map(x=>x[1]),fmtT)}</td><td>${join(s.map(ptot),fmtP)}</td></tr>`}).join('')}
 $('ct').tBodies[0].addEventListener('click',e=>{const tr=e.target.closest('tr');if(tr){const ct=M.cities[+tr.dataset.n];pick(ct.ci,ct.ri,ct.name,[ct.lat,ct.lon]);$('map').scrollIntoView({behavior:'smooth',block:'nearest'})}});
 
 // ---- controls
-const maxK=()=>S.cmp?Math.max(0,Math.min(MD.e.n,MD.h.n)-1):MD.e.n-1;
+// last selectable time: Compare all runs to the longest comparison model (a shorter one says where it ends); Difference needs both
+const commonN=()=>Math.min(HMAX(),...shown().map(m=>m.n)),HMAX=()=>Math.max(1,MD.h.n,MD.c.n);
+const maxK=()=>(!S.cmp?MD.e.n:S.diff?commonN():HMAX())-1;
 function setK(k){S.k=Math.max(0,Math.min(maxK(),k));$('hr').value=S.k;render()}
 $('hr').addEventListener('input',e=>setK(+e.target.value));
 const setMode=m=>{S.mode=m;['t','d','h','p','a','z'].forEach(x=>$('m-'+x).setAttribute('aria-pressed',x===m));if((m==='p'||m==='a')&&S.k===0&&MD.e.P)S.k=1,$('hr').value=1;render()};
 ['t','d','h','p','a','z'].forEach(x=>$('m-'+x).addEventListener('click',()=>setMode(x)));
+const setAnom=a=>{S.anom=a;render()};$('z-h').addEventListener('click',()=>setAnom(false));$('z-a').addEventListener('click',()=>setAnom(true));
+const setFit=f=>{S.fit=f;render()};$('s-fix').addEventListener('click',()=>setFit(false));$('s-fit').addEventListener('click',()=>setFit(true));
+function controls(){$('zopt').classList.toggle('on',S.mode==='z');$('z-h').setAttribute('aria-pressed',!S.anom);$('z-a').setAttribute('aria-pressed',S.anom);
+ $('s-fix').setAttribute('aria-pressed',!fitOn());$('s-fit').setAttribute('aria-pressed',fitOn());$('s-fit').disabled=!fitOK();
+ $('s-fit').title=fitOK()?'Stretch the colours over the range of values in the part of the map on screen; follows zoom and pan':'Fit to view works on difference maps and on 500 mb height'}
 const setU=si=>{S.si=si;$('u-us').setAttribute('aria-pressed',!si);$('u-si').setAttribute('aria-pressed',si);render()};
 $('u-us').addEventListener('click',()=>setU(false));$('u-si').addEventListener('click',()=>setU(true));
 let RUN0='';
-function runline(){if(RUN0)$('runline').textContent=RUN0+(S.cmp?` · both models every 6 hours out to ${maxK()*6} hours · 6 km grid`:` · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`)}
-// view: 'e' Nested-EAGLE alone, 'vs' both models side by side, 'diff' one map of Nested-EAGLE − HRRR
-function setCmp(v){if(v!=='e'&&!MD.h.n)return;S.cmp=v!=='e';S.diff=v==='diff';
+function runline(){if(RUN0)$('runline').textContent=RUN0+(S.cmp?` · every 6 hours out to ${maxK()*6} hours · 6 km grid`:` · every 6 hours out to ${(M.times.length-1)*6} hours · 6 km grid`)}
+// view: 'e' Nested-EAGLE alone, 'vs' all models (Nested-EAGLE and HRRR on top), 'diff' one map of the chosen pair
+function setCmp(v){if(v!=='e'&&!MD.h.n&&!MD.c.n)return;S.cmp=v!=='e';S.diff=v==='diff';
  $('c-off').setAttribute('aria-pressed',v==='e');$('c-on').setAttribute('aria-pressed',v==='vs');$('c-diff').setAttribute('aria-pressed',v==='diff');
  $('main').classList.toggle('cmp',v==='vs');$('main').classList.toggle('diff',v==='diff');
- $('title').textContent=v==='vs'?'Nested-EAGLE vs HRRR: most recent output':v==='diff'?'Nested-EAGLE minus HRRR: where the models differ':'Nested-EAGLE live output';
+ const sh=shown(),A=dA(),B=dB();for(const k of ORD)$('p-'+k).setAttribute('aria-pressed',S.pair.includes(k));
+ $('p2hint').textContent=B?`· showing ${A.name} minus ${B.name}`:'· pick one more';$('dname').textContent=B?`${A.name} − ${B.name}`:'Difference';
+ $('title').textContent=v==='vs'?`Nested-EAGLE vs ${sh.slice(1).map(m=>m.name).join(' and ')}`:v==='diff'?(B?`${A.name} minus ${B.name}: where the models differ`:'Choose two models to compare'):'Nested-EAGLE live output';
  live()[0].el.appendChild($('zoom'));
  $('hr').max=maxK();if(S.k>maxK())S.k=maxK();$('hr').value=S.k;for(const p of PN)if(!live().includes(p))p.tip.style.display='none';
- if(S.cmp){need(MD.h,'T');need(MD.h,'P')}runline();render()}
+ if(S.cmp)for(const m of sh){need(m,'T');need(m,'P')}runline();render()}
+// clicking a chosen model drops it; clicking another adds it, in place of the one chosen longest ago if there are already two
+function pickModel(k){if(!MD[k].n)return;const P=S.pair;if(P.includes(k)){if(P.length>1)S.pair=P.filter(x=>x!==k)}else S.pair=[...P,k].slice(-2);setCmp('diff')}
+for(const k of ORD)$('p-'+k).addEventListener('click',()=>pickModel(k));
 $('c-on').addEventListener('click',()=>setCmp('vs'));$('c-off').addEventListener('click',()=>setCmp('e'));$('c-diff').addEventListener('click',()=>setCmp('diff'));
 $('play').addEventListener('click',()=>{if(S.playing){clearInterval(S.playing);S.playing=null;$('play').textContent='▶';$('play').setAttribute('aria-label','Play');return}$('play').textContent='❚❚';$('play').setAttribute('aria-label','Pause');S.playing=setInterval(()=>setK((S.k+1)%(maxK()+1)),650)});
 
@@ -459,7 +556,9 @@ const frac=(p,x,y)=>{const r=p.cv.getBoundingClientRect();return[(x-r.left)/r.wi
 const cellAt=(p,e)=>{const[fx,fy]=frac(p,e.clientX,e.clientY);return[V.x+fx*NX/V.z,V.y+fy*NY/V.z]};
 function hover(p0,e){if(!MD.e.T)return;const[c,r]=cellAt(p0,e);if(c<0||r<0||c>=NX||r>=NY)return unhover();const i=Math.floor(r)*NX+Math.floor(c),[la,lo]=lcc(c-.5,r-.5),[fx,fy]=frac(p0,e.clientX,e.clientY);
  for(const p of live()){const tip=p.tip,mr=p.el.getBoundingClientRect();
-  if(p===PN[2]){const a=valAt(MD.e,i),b=valAt(MD.h,i);tip.innerHTML=`<b>${esc(sdiff(a,b))}</b> Nested-EAGLE − HRRR<br>${esc(fmtV(a))} vs ${esc(fmtV(b))}<br>${esc(fmtLL(la,lo))}`}
+  if(p===PD){const A=dA(),B=dB();if(!B){tip.style.display='none';continue}const an=zAnom(),f=an?zv:valAt,a=f(A,i),b=f(B,i),g=an?(v=>v==null?'—':fmtA(v)):fmtV;
+   tip.innerHTML=`<b>${esc(an?(a==null||b==null?'—':fmtA(a-b)):sdiff(a,b))}</b> ${esc(A.name)} − ${esc(B.name)}${an?', zonal means removed':''}<br>${esc(g(a))} vs ${esc(g(b))}<br>${esc(fmtLL(la,lo))}`}
+  else if(zAnom()){const a=zv(p.m,i);tip.innerHTML=`<b>${a==null?'—':esc(fmtA(a))}</b> from zonal mean${S.cmp?` · ${esc(p.m.name)}`:''}<br>height ${esc(fmtV(valAt(p.m,i)))}<br>${esc(fmtLL(la,lo))}`}
   else tip.innerHTML=`<b>${esc(fmtV(valAt(p.m,i)))}</b>${S.cmp?` ${esc(p.m.name)}`:''}<br>${esc(fmtLL(la,lo))}`;tip.style.display='block';
   const x=fx*mr.width,y=fy*mr.height;tip.style.left=Math.max(4,Math.min(x+12,mr.width-tip.offsetWidth-4))+'px';tip.style.top=Math.max(4,y-tip.offsetHeight-10)+'px';
   const hv=p.ov.querySelector('.hov');if(p!==p0){hv.setAttribute('cx',c);hv.setAttribute('cy',r);hv.style.display=''}else hv.style.display='none'}}
@@ -501,26 +600,29 @@ $('find').addEventListener('submit',async e=>{e.preventDefault();const q=$('q').
  catch(err){if(n===qN)msg.textContent='Address search isn’t available right now. You can still type a latitude and longitude, like 35.23, -80.84.'}
  finally{if(n===qN)$('qgo').disabled=false}});
 
-new MutationObserver(()=>render()).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>render());
 function postH(){if(window.parent!==window)window.parent.postMessage({type:'nested-eagle-height',height:Math.ceil(document.body.getBoundingClientRect().height)},'*')}
 const roH=new ResizeObserver(postH);roH.observe(document.body);window.addEventListener('load',postH);
 
 // ---- start
 (async()=>{const P0=PN[0];try{
  const[geo,meta]=await Promise.all([getJSON('data/geo.json'),getJSON('data/meta.json')]);M={...geo,...meta};NX=M.nx;NY=M.ny;
- MD.e.n=M.times.length;MD.h.n=Math.min(M.hrrr?M.hrrr.n:0,MD.e.n);
+ MD.e.n=M.times.length;MD.h.n=Math.min(M.hrrr?M.hrrr.n:0,MD.e.n);MD.c.n=Math.min(M.hrrrcast?M.hrrrcast.n:0,MD.e.n);MD.h.part=!!M.hrrr&&!M.hrrr.complete;MD.c.part=!!M.hrrrcast&&!M.hrrrcast.complete;
  for(const p of PN){p.src.width=NX;p.src.height=NY;p.img=p.sctx.createImageData(NX,NY);p.ov.setAttribute('viewBox',`0 0 ${NX} ${NY}`);
   p.ov.innerHTML=`<path class="states" d="${M.outlines.states}"/><path class="lakes" d="${M.outlines.lakes}"/><path class="nations" d="${M.outlines.nations}"/><path class="coast" d="${M.outlines.coast}"/><path class="zc"/><g class="zl"></g>`+M.cities.map(c=>`<circle class="city" cx="${c.c+.5}" cy="${c.r+.5}" r="3.5"><title>${esc(c.name)}</title></circle><text class="clabel" data-c="${c.c}" data-r="${c.r}">${esc(c.name)}</text>`).join('')+`<circle class="hov" r="6" style="display:none"/><circle class="pick" r="8" style="display:none"/>`}
  const init=new Date(M.init),built=new Date(M.built);$('hr').max=maxK();
  RUN0=`Run started ${init.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}, ${M.init.slice(11,13)}Z`;runline();
  const age=Math.round((Date.now()-init)/36e5);
- $('snap').textContent=`Showing run ${M.id}, which started ${age} hours ago; added here ${built.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}. The page checks every hour for a newer run; Nested-EAGLE makes one every 6 hours and each takes several hours to be published.`+(MD.h.n?` HRRR comparison: the ${M.init.slice(11,13)}Z HRRR run, hours 0 to ${(MD.h.n-1)*6}${M.hrrr.complete?'':' so far (later hours are added as HRRR publishes them)'}.`:'');
- if(!MD.h.n)for(const b of['c-on','c-diff']){$(b).disabled=true;$(b).title='HRRR isn’t available for this run yet'}
+ $('snap').textContent=`Showing run ${M.id}, which started ${age} hours ago; added here ${built.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}. The page checks every hour for a newer run; Nested-EAGLE makes one every 6 hours and each takes several hours to be published.`+[['h','hrrr'],['c','hrrrcast']].map(([k,f])=>{const m=MD[k],x=M[f];return m.n?` ${m.name} comparison: the ${M.init.slice(11,13)}Z ${m.name} run, hours 0 to ${(m.n-1)*6}${x.complete?'':` so far (later hours are added as ${m.name} publishes them)`}.`:` No ${m.name} run that starts at the same time is available.`}).join('');
+ for(const k of['h','c'])if(!MD[k].n){$('p-'+k).disabled=true;$('p-'+k).title=`No ${MD[k].name} run starts at the same time as this Nested-EAGLE run${k==='c'?' (NOAA keeps only the last few days of HRRRCast)':''}`}
+ if(!MD.h.n)S.pair=['e','c'];
+ if(!MD.h.n&&!MD.c.n)for(const b of['c-on','c-diff']){$(b).disabled=true;$(b).title='Neither HRRR nor HRRRCast is available for this run yet'}
  const mb=await gunzip(b64(M.mask)),mk=[];for(let i=0;i<NX*NY;i++)if(mb[i>>3]&(128>>(i&7)))mk.push(i);US=Uint32Array.from(mk);
  MD.e.T=await gunzip(await getBytes(`data/t2m.u8.gz?v=${encodeURIComponent(M.id)}`,got=>showLoad(P0,`2 m air temperature: ${(got/1e6).toFixed(1)} of ${(M.sizes.t2m/1e6).toFixed(1)} MB`,got/M.sizes.t2m)));
  hideLoad(P0);draw();const ch=M.cities.find(c=>c.name==='Chicago')||M.cities[0];pick(ch.ci,ch.ri,ch.name,[ch.lat,ch.lon]);
- const cq=new URLSearchParams(location.search).get('compare');if(MD.h.n&&(cq==='1'||cq==='diff'))setCmp(cq==='diff'?'diff':'vs');else render();
+ const qs=new URLSearchParams(location.search),fq=qs.get('field');if(fq&&FIELD[fq]){S.mode=fq;['t','d','h','p','a','z'].forEach(x=>$('m-'+x).setAttribute('aria-pressed',x===fq))}
+ if(qs.get('anom')==='1')S.anom=true;if(qs.get('scale')==='fit')S.fit=true;
+ const nk={'nested-eagle':'e',hrrr:'h',hrrrcast:'c'},mq=(qs.get('models')||'').toLowerCase().split(',').map(x=>nk[x]).filter((k,j,a)=>k&&MD[k].n&&a.indexOf(k)===j);if(mq.length===2)S.pair=mq;
+ const cq=qs.get('compare');if((MD.h.n||MD.c.n)&&(cq==='1'||cq==='diff'))setCmp(cq==='diff'?'diff':'vs');else render();
  need(MD.e,'P');
 }catch(err){showLoad(P0,'Could not load the forecast data: '+err.message)}})();
 }

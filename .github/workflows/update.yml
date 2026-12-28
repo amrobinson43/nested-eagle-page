@@ -2,7 +2,7 @@ name: Update Nested-EAGLE page
 
 # Every hour: ask Planetary Computer for the newest Nested-EAGLE CONUS run, compare it with the
 # run the live page shows, and rebuild and redeploy the page only when there is a newer one, or when
-# the live page is still waiting for later hours of the matching HRRR run.
+# the live page is still waiting for later hours of the matching HRRR or HRRRCast run.
 on:
   schedule:
     - cron: "17 * * * *"
@@ -40,8 +40,8 @@ jobs:
             https://planetarycomputer.microsoft.com/api/stac/v1/search | jq -r '.features[0].id // empty')
           meta=$(curl -sf "${{ steps.pages.outputs.base_url }}/data/meta.json" || true)
           live=$(echo "$meta" | jq -r '.id // empty' 2>/dev/null || true)
-          hrrr_done=$(echo "$meta" | jq -r '.hrrr.complete // false' 2>/dev/null || echo false)
-          echo "newest run: ${newest:-unknown}; live page: ${live:-none}; HRRR complete: $hrrr_done"
+          hrrr_done=$(echo "$meta" | jq -r '(.hrrr.complete // false) and (.hrrrcast.complete != false)' 2>/dev/null || echo false)
+          echo "newest run: ${newest:-unknown}; live page: ${live:-none}; HRRR and HRRRCast complete: $hrrr_done"
           if [ "${{ github.event_name }}" = "schedule" ] && { [ -z "$newest" ] || { [ "$newest" = "$live" ] && [ "$hrrr_done" = "true" ]; }; }; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           else
