@@ -126,8 +126,8 @@ a{color:var(--link)}
 <input id="q" type="search" placeholder="Find an address, city or ZIP code" enterkeyhint="search">
 <button type="submit" id="qgo">Search</button>
 </form>
-<p class="fmsg" id="fmsg" aria-live="polite">Click the map for a box plot of the 18 members at that spot. Scroll or pinch to zoom.</p>
-<div class="vrow"><div class="seg two" role="group" aria-label="Kind of map" id="g-view"><button type="button" data-v="ens">Ensemble members</button><button type="button" data-v="prob" title="HRRRCast's own probability forecasts">Probabilities</button></div><div class="seg" role="group" aria-label="Units"><button id="u-us" type="button" aria-pressed="true">°F, in</button><button id="u-si" type="button" aria-pressed="false">°C, mm</button></div></div>
+<p class="fmsg" id="fmsg" aria-live="polite">Click the map for a box plot. Scroll or pinch to zoom.</p>
+<div class="vrow"><div class="seg two" role="group" aria-label="Kind of map" id="g-view"><button type="button" data-v="ens">Ensemble members</button><button type="button" data-v="prob" title="Probabilities published by HRRRCast">Probabilities</button></div><div class="seg" role="group" aria-label="Units"><button id="u-us" type="button" aria-pressed="true">°F, in</button><button id="u-si" type="button" aria-pressed="false">°C, mm</button></div></div>
 <p class="mtitle" id="mtitle"></p>
 <div class="map" id="map">
 <canvas></canvas>
@@ -138,8 +138,8 @@ a{color:var(--link)}
 </div>
 <div class="legend"><span id="lunit"></span><div class="bar" id="bar"></div></div>
 <div class="ctl">
-<div class="row o-ens"><span>Metric</span><div class="seg mets" role="group" aria-label="Metric" id="g-f"><button type="button" data-v="t">2 m air temp</button><button type="button" data-v="d">2 m dewpoint</button><button type="button" data-v="h">Heat index</button><button type="button" data-v="p">6-hour precip</button><button type="button" data-v="a">Total precip</button><button type="button" data-v="z">500 mb height</button><button type="button" data-v="r" title="Composite reflectivity: what a weather radar would show">Reflectivity</button></div></div>
-<div class="row o-ens"><span>Show</span><div class="seg four" role="group" aria-label="What to show" id="g-w"><button type="button" data-v="mean" title="The average of the 18 members">Mean</button><button type="button" data-v="min" title="At each spot, the lowest of the 18 members">Lowest</button><button type="button" data-v="max" title="At each spot, the highest of the 18 members">Highest</button><button type="button" data-v="sd" title="Standard deviation of the 18 members: how much they disagree">Spread</button></div>
+<div class="row o-ens"><span>Metric</span><div class="seg mets" role="group" aria-label="Metric" id="g-f"><button type="button" data-v="t">2 m air temp</button><button type="button" data-v="d">2 m dewpoint</button><button type="button" data-v="h">Heat index</button><button type="button" data-v="p">6-hour precip</button><button type="button" data-v="a">Total precip</button><button type="button" data-v="z">500 mb height</button><button type="button" data-v="r" title="Composite reflectivity">Reflectivity</button></div></div>
+<div class="row o-ens"><span>Show</span><div class="seg four" role="group" aria-label="What to show" id="g-w"><button type="button" data-v="mean" title="Average of the 18 members">Mean</button><button type="button" data-v="min" title="Lowest member at each grid square">Lowest</button><button type="button" data-v="max" title="Highest member at each grid square">Highest</button><button type="button" data-v="sd" title="Standard deviation of the 18 members">Spread</button></div>
 <div class="memsel" id="memsel"><button type="button" id="m-prev" aria-label="Previous member">‹</button><select id="mem" aria-label="One member"></select><button type="button" id="m-next" aria-label="Next member">›</button></div></div>
 <div class="row o-prob off"><span>Metric</span><div class="seg three" role="group" aria-label="Probability of" id="g-pf"><button type="button" data-v="p">6-hour precip</button><button type="button" data-v="r">Reflectivity</button><button type="button" data-v="t">2 m air temp</button></div></div>
 <div class="row o-prob off"><span id="limword">More than</span><div class="seg" role="group" aria-label="Limit" id="g-lim"></div></div>
@@ -157,21 +157,20 @@ a{color:var(--link)}
 <svg id="box" role="img" aria-label="Box plot of the 18 members"></svg>
 <div class="five" id="five"></div>
 <p class="say" id="say"></p>
-<h4>Every 6 hours <span>· click a box to jump to that hour</span></h4>
+<h4>Every 6 hours <span>· click to select an hour</span></h4>
 <div class="fig all"><svg id="all" role="img" aria-label="Box plots of the 18 members at every forecast hour"></svg></div>
-<p class="key">Line ends: lowest and highest member. Box: middle half of the members (25th to 75th percentile), with a line at the median. Orange diamond: ensemble mean. Dots: the 18 members.</p>
+<p class="key">Whiskers: lowest and highest member. Box: 25th to 75th percentile (IQR). Line: median. Orange diamond: ensemble mean.</p>
 </aside>
 </div>
 </main>
 <footer class="band notes" style="padding-top:0">
-<p>HRRRCast is NOAA GSL’s experimental AI version of HRRR. It is a research model, not an official forecast; official forecasts are at <a href="https://www.weather.gov" target="_blank" rel="noopener">weather.gov</a>. Data: NOAA GSL, from the noaa-gsl-experimental-pds bucket on AWS.</p>
+<p>HRRRCast is NOAA GSL’s experimental AI version of HRRR. It is not an official forecast; official forecasts are at <a href="https://www.weather.gov" target="_blank" rel="noopener">weather.gov</a>. Data: NOAA GSL, noaa-gsl-experimental-pds bucket on AWS.</p>
 <p id="snap"></p>
-<p>The ensemble is 18 forecasts (members) of the same weather from the same start time. Where they agree, the forecast is more certain; where they spread out, it is less so. The box plot shows the lowest and highest of these 18 members. The real weather can still fall outside them.</p>
-<p><em>Mean</em>, <em>Lowest</em>, <em>Highest</em> and <em>Spread</em> are worked out separately for each square, so the Lowest and Highest maps join pieces of different members and are not forecasts any one member made. Spread is the standard deviation of the 18 members.</p>
-<p>Probabilities are HRRRCast’s own published fields. They give the chance that the limit is passed (for temperature, that it is below 32 °F, the only limit HRRRCast publishes) somewhere <em>nearby</em>, not exactly at the spot: for each member, a square counts if any 3 km point within 18 km passes the limit, and the result is then smoothed (Gaussian, 36 km). We worked this out by comparing the published fields with the members. It means they are often higher than the share of members that pass the limit right at the spot, which is given under the box plot, and that they fade out at the edge of HRRRCast’s area.</p>
-<p>Reflectivity is composite reflectivity, the strongest radar echo at any height, in dBZ: about 20 is light rain, 40 heavy rain, 50 and up strong storms. The mean here is the plain average of the members, so it matches the box plot. HRRRCast’s own “ensemble mean” reflectivity is a different, adjusted average with stronger peaks.</p>
-<p>Each value is the average of the four 3 km HRRRCast squares inside a 6 km square, so the strongest small-scale peaks are a little lower than in the original. Precipitation is liquid-equivalent, for the 6 hours ending at the selected time, or the total since the start. Heat index uses the National Weather Service formula on each member. Contours on the 500 mb map are every 6 dam and smoothed with MetPy; the colours and the box plots are not smoothed.</p>
-<p>Address searches are sent to OpenStreetMap’s Nominatim service to find the location; results © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
+<p>The ensemble has 18 members, all with the same start time. Mean, lowest, highest and spread (standard deviation) are calculated separately for each grid square, so the lowest and highest maps combine values from different members. Observed conditions can fall outside the range of the members.</p>
+<p>Probabilities are published by HRRRCast. They are neighborhood probabilities: the share of members that meet the threshold at any 3 km point within 18 km, smoothed with a 36 km Gaussian filter. This method was inferred by comparing the published fields with the members. The values can differ from the member count at a single point and decrease near the edge of the HRRRCast domain. Below 32 °F is the only temperature threshold HRRRCast publishes.</p>
+<p>Reflectivity is composite reflectivity in dBZ. The mean is the average of the 18 members; HRRRCast’s published mean uses a different method and has higher peaks.</p>
+<p>Values are averaged from the 3 km HRRRCast grid to 6 km, which slightly lowers small-scale peaks. Precipitation is liquid-equivalent. Heat index uses the National Weather Service formula. 500 mb height contours are every 6 dam and smoothed with MetPy; colors and box plots are not smoothed.</p>
+<p>Address search: OpenStreetMap Nominatim, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>.</p>
 </footer>
 <script>
 {
@@ -276,14 +275,14 @@ function zlabels(s,w,h){const zl=ov.querySelector('.zl');if(!zl)return;if(!ZCAND
 // ---- heading, summary figures, legend, time
 const wName=()=>({mean:'ensemble mean',min:'lowest of the 18 members',max:'highest of the 18 members',sd:'spread of the 18 members',mem:`member ${memName(S.mem)}`})[S.w];
 const mapFmt=v=>v==null?'—':S.view==='prob'?`${v}%`:S.w==='sd'?fmtSD(S.f,v):fmt(S.f,v);
-function title(){$('mtitle').innerHTML=S.view==='prob'?`Chance of ${S.pf==='t'?'2 m air temperature below '+limTxt('t',S.lim.t):S.pf==='p'?'more than '+limTxt('p',S.lim.p)+' of precipitation in 6 hours':'reflectivity above '+limTxt('r',S.lim.r)} <span>at or near each spot · published by HRRRCast</span>`:`${esc(FD[S.f].name)}: ${esc(wName())} <span>${S.w==='sd'?'standard deviation: higher means less certain':S.w==='min'||S.w==='max'?'worked out at each spot':''}</span>`}
+function title(){$('mtitle').innerHTML=S.view==='prob'?`Chance of ${S.pf==='t'?'2 m air temperature below '+limTxt('t',S.lim.t):S.pf==='p'?'more than '+limTxt('p',S.lim.p)+' of precipitation in 6 hours':'reflectivity above '+limTxt('r',S.lim.r)} <span>HRRRCast neighborhood probability</span>`:`${esc(FD[S.f].name)}: ${esc(wName())} <span>${S.w==='sd'?'standard deviation':''}</span>`}
 const llOf=i=>{const[la,lo]=lcc(i%NX,Math.floor(i/NX));return fmtLL(la,lo)};
 function figs(){const g=$('figs');if(!VAL){if(fNow()==='p'&&S.k===0)g.innerHTML='<button><b>—</b><span>6-hour precipitation starts at hour 6</span></button>';else if(!g.innerHTML)g.innerHTML='<button><b>—</b><span>Loading…</span></button>';return}
  let lo=Infinity,hi=-Infinity,li=0,hI=0,s=0,n=0,a=0,b=0,hi90=0;const pr=S.view==='prob',wet=!pr&&isP(S.f),A=pr?50:wet?.254:20,B=pr?10:1e9;for(const i of US){const v=VAL(i);if(v==null)continue;n++;s+=v;if(v<lo){lo=v;li=i}if(v>hi){hi=v;hI=i}if(v>=A)a++;if(v>=B)b++;if(v>=90)hi90++}
  if(!n){g.innerHTML='<button><b>—</b><span>No values at this hour</span></button>';return}
  const pc=x=>{const q=x/n*100;return q>0&&q<1?'under 1%':`${Math.round(q)}%`},f=S.f,avg=S.w==='sd'?fmtSD(f,s/n):fmt(f,s/n,isP(f)?0:1),it=[];
- if(pr){it.push(S.pf==='t'?[pc(hi90),'of the lower 48 has a 90% chance or more']:[`${hi}%`,'Highest chance',hI],[pc(a),'of the lower 48 has a 50% chance or more'],[pc(b),'of the lower 48 has a 10% chance or more'])}
- else if(S.w==='sd')it.push([mapFmt(hi),'Least certain spot (largest spread)',hI],[avg,'Average spread over the lower 48']);
+ if(pr){it.push(S.pf==='t'?[pc(hi90),'of the lower 48 at 90% or higher']:[`${hi}%`,'Highest chance',hI],[pc(a),'of the lower 48 at 50% or higher'],[pc(b),'of the lower 48 at 10% or higher'])}
+ else if(S.w==='sd')it.push([mapFmt(hi),'Largest spread',hI],[avg,'Average spread over the lower 48']);
  else if(wet)it.push([mapFmt(hi),'Wettest spot',hI],[pc(a),'of the lower 48 has precipitation'],[avg,'Average over the lower 48']);
  else if(f==='r')it.push([mapFmt(hi),'Strongest reflectivity',hI],[pc(a),'of the lower 48 is above 20 dBZ']);
  else it.push([mapFmt(lo),'Lowest in the lower 48',li],[mapFmt(hi),'Highest in the lower 48',hI],[avg,'Average over the lower 48']);
@@ -320,7 +319,7 @@ function side(){if(!S.pt||!E)return;const{c,r,name,ll}=S.pt,[la,lo]=ll||lcc(c,r)
  const d=D2(f),sd=Math.sqrt(s.v.reduce((a,x)=>a+(x-s.mean)**2,0)/s.v.length);
  $('five').innerHTML=[['Lowest',fmt(f,s.lo,d)],['Mean',fmt(f,s.mean,1)],['Highest',fmt(f,s.hi,d)],['25th percentile',fmt(f,s.q1,1)],['Median',fmt(f,s.md,1)],['75th percentile',fmt(f,s.q3,1)]].map(x=>`<div>${x[0]}<b>${esc(x[1])}</b></div>`).join('');
  let t=hl>=0?`Member ${memName(hl)}: ${fmt(f,s.v[hl],d)}. `:'';
- if(cut!=null){const n=s.v.filter(x=>TL(f)?x<cut:x>cut).length,p=VAL?VAL(r*NX+c):null;t+=`${n} of 18 members ${n===1?'is':'are'} ${TL(f)?'below':'above'} ${limTxt(f,cut)} in this 6 km square.`+(p==null?'':` HRRRCast’s published chance is ${p}%; it also counts the surrounding area (see the notes below).`)}else if(s.hi>s.lo)t+=`Standard deviation: ${fmtSD(f,sd)}.`;$('say').textContent=t}
+ if(cut!=null){const n=s.v.filter(x=>TL(f)?x<cut:x>cut).length,p=VAL?VAL(r*NX+c):null;t+=`${n} of 18 members ${TL(f)?'below':'above'} ${limTxt(f,cut)} at this point.`+(p==null?'':` HRRRCast neighborhood probability: ${p}%.`)}else if(s.hi>s.lo)t+=`Standard deviation: ${fmtSD(f,sd)}.`;$('say').textContent=t}
 function drawBox(f,s,cut,hl){const g=$('box'),W=g.clientWidth,H=g.clientHeight;if(!W)return;const U=v=>toU(f,v),L=16,R=16,step=TL(f)?2:isP(f)?(S.si?2:.1):f==='z'?1:5;
  let a=U(s.lo),b=U(s.hi);// a temperature limit far from every member would squash the box, so it is left off the chart
  if(cut!=null&&TL(f)&&(U(cut)<a-Math.max(8,b-a)||U(cut)>b+Math.max(8,b-a)))cut=null;if(cut!=null)b=Math.max(b,U(cut)),a=Math.min(a,U(cut));if(b-a<step){const m=(a+b)/2;a=isP(f)||f==='r'?Math.max(0,m-step/2):m-step/2;b=a+step}const pad=(b-a)*.09;a-=pad;b+=pad;
@@ -336,7 +335,7 @@ function drawBox(f,s,cut,hl){const g=$('box'),W=g.clientWidth,H=g.clientHeight;i
  const mx=X(s.mean);o+=`<path d="M${mx} ${y-8}l7 8l-7 8l-7 -8z" fill="var(--hcol)" stroke="#fff" stroke-width="1.5"/>`;
  // members as dots, stacked where they share a spot
  const st=new Map();s.v.forEach((v,m)=>{const x=X(v),q=Math.round(x/7),n=st.get(q)||0;st.set(q,n+1);const yy=y+h+17+(n%4)*7;o+=`<circle cx="${x}" cy="${yy}" r="${m===hl?5:3.2}" fill="${m===hl?'var(--hcol)':'var(--navy)'}" fill-opacity="${m===hl?1:.6}"><title>${memName(m)}: ${esc(fmt(f,v,d))}</title></circle>`});
- const iq=`Middle half: ${fmt(f,s.q1,1)} to ${fmt(f,s.q3,1)}`,mt=`Mean ${fmt(f,s.mean,1)}`;
+ const iq=`IQR: ${fmt(f,s.q1,1)} to ${fmt(f,s.q3,1)}`,mt=`Mean ${fmt(f,s.mean,1)}`;
  o+=`<text class="v m" x="${clampT(mx,mt.length*8.2)}" y="${y+h+58}" text-anchor="middle">${esc(mt)}</text><text x="${clampT((X(s.q1)+X(s.q3))/2,iq.length*6.4)}" y="${y+h+76}" text-anchor="middle">${esc(iq)}</text>`;
  if(cut!=null){const t=`Limit ${limTxt(f,cut)}`;o+=`<text x="${X(cut)>W/2?X(cut)-5:X(cut)+5}" y="50" text-anchor="${X(cut)>W/2?'end':'start'}" style="fill:#a81722;font-weight:600">${esc(t)}</text>`}
  g.innerHTML=o;g.setAttribute('aria-label',`Box plot of the 18 members: lowest ${fmt(f,s.lo,d)}, 25th percentile ${fmt(f,s.q1,1)}, median ${fmt(f,s.md,1)}, mean ${fmt(f,s.mean,1)}, 75th percentile ${fmt(f,s.q3,1)}, highest ${fmt(f,s.hi,d)}`)}
@@ -413,9 +412,9 @@ new ResizeObserver(postH).observe(document.body);window.addEventListener('load',
  const init=new Date(M.init);$('runline').textContent=`Run started ${init.toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}, ${M.init.slice(11,13)}Z · 18 members · every 6 hours out to 48 hours · 6 km grid`;
  srcC.width=NX;srcC.height=NY;IMG=sctx.createImageData(NX,NY);
  ov.innerHTML=`<path class="states" d="${M.outlines.states}"/><path class="lakes" d="${M.outlines.lakes}"/><path class="nations" d="${M.outlines.nations}"/><path class="coast" d="${M.outlines.coast}"/><path class="zc"/><g class="zl"></g>`+M.cities.map(c=>`<circle class="city" cx="${c.c+.5}" cy="${c.r+.5}" r="3.5"><title>${esc(c.name)}</title></circle><text class="clabel" data-c="${c.c}" data-r="${c.r}">${esc(c.name)}</text>`).join('')+`<circle class="pick" r="8" style="display:none"/>`;
- draw();if(!M.ens||!M.ens.n){showLoad('The HRRRCast members aren’t available for this run yet. The page checks again every hour.');$('pname').textContent='No ensemble yet';return}
+ draw();if(!M.ens||!M.ens.n){showLoad('HRRRCast members are not available for this run yet.');$('pname').textContent='No ensemble yet';return}
  E=M.ens;if(E.n<9)$('runline').textContent+=` (published to hour ${(E.n-1)*6} so far)`;
- $('snap').textContent=`This is the HRRRCast run that starts at the same time as the Nested-EAGLE run on the main page, so the two pages match. The site checks every hour for a new run; Nested-EAGLE makes one every 6 hours.`;
+ $('snap').textContent=`The HRRRCast run shown has the same start time as the run on the Nested-EAGLE page. New runs are added about every 6 hours.`;
  $('hr').max=E.n-1;$('mem').innerHTML='<option value="" disabled>One member</option>'+Array.from({length:E.members},(_,m)=>`<option value="${m}">Member ${memName(m)}</option>`).join('');
  const mb=await gunzip(b64(M.mask)),mk=[];for(let i=0;i<NX*NY;i++)if(mb[i>>3]&(128>>(i&7)))mk.push(i);US=Uint32Array.from(mk);
  const q=new URLSearchParams(location.search),h=q.get('hour');S.k=Math.min(S.k,E.n-1);if(q.get('view')==='prob'){S.view='prob';if('prt'.includes(q.get('field')||'-'))S.pf=q.get('field')}else if(FD[q.get('field')])S.f=q.get('field');if(['mean','min','max','sd'].includes(q.get('show')))S.w=q.get('show');if(h!=null&&h!=='')S.k=Math.max(0,Math.min(E.n-1,Math.round(h/6)));if(S.k===0&&fNow()==='p')S.k=1;
