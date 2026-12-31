@@ -1,5 +1,6 @@
 # made by scripts/build.py on every run; never committed
 site/data/*.gz
 site/data/meta.json
+site/data/ens/
 __pycache__/
 .venv/

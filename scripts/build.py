@@ -9,12 +9,15 @@ Writes into site/data/:
              as uint16 little-endian [row] (metres above 4000), then the rest of each row as uint8 steps
              (128 + change from the column to its left), [row][col - 1]. Rounding to 1 m instead of the
              6 m used before removes the stripes that rounding made in the difference map.
-  hrrr_t2m.u8.gz, hrrr_d2m.u8.gz, hrrr_hi.u8.gz, hrrr_tp.u8.gz, hrrr_z500.d16.gz
-             the same five fields from the HRRR run that starts at the same time, at the same 6-hourly
+  zlines.json.gz  500 mb height contour lines, smoothed with MetPy (contours.py)
+  hrrr_t2m.u8.gz, hrrr_d2m.u8.gz, hrrr_hi.u8.gz, hrrr_tp.u8.gz, hrrr_z500.d16.gz, hrrr_zlines.json.gz
+             the same fields from the HRRR run that starts at the same time, at the same 6-hourly
              times out to 48 hours, on the same grid (see hrrr.py)
-  hrrrcast_t2m.u8.gz, hrrrcast_d2m.u8.gz, hrrrcast_hi.u8.gz, hrrrcast_tp.u8.gz, hrrrcast_z500.d16.gz
-             the same five fields from the HRRRCast ensemble mean (NOAA GSL's experimental AI HRRR) run
+  hrrrcast_t2m.u8.gz, hrrrcast_d2m.u8.gz, hrrrcast_hi.u8.gz, hrrrcast_tp.u8.gz, hrrrcast_z500.d16.gz,
+  hrrrcast_zlines.json.gz
+             the same fields from the HRRRCast ensemble mean (NOAA GSL's experimental AI HRRR) run
              that starts at the same time, if NOAA's public bucket still has it (see hrrrcast.py)
+  ens/       the HRRRCast ensemble page's data: every member, statistics and probabilities (see ensemble.py)
   meta.json  run id, start time, valid times, build time, file sizes, and the HRRR run and how many
              times it covers ("complete" is false while later HRRR hours are still to come)
 Row 0 is the north edge. The map outlines, lower-48 mask and cities are in site/data/geo.json,
@@ -25,6 +28,8 @@ usage: python scripts/build.py [--site site] [--if-newer-than RUN_ID]
 import argparse, datetime as dt, gzip, json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import contours  # noqa: E402
+import ensemble  # noqa: E402
 import hrrr  # noqa: E402
 import hrrrcast  # noqa: E402
 import thermo  # noqa: E402
@@ -75,10 +80,11 @@ def encode(t_kelvin, td_kelvin, p_mm, z_m):
         "hi": _deg_f(thermo.heat_index_f(t_kelvin, td_kelvin)),
         "tp": np.where(np.isnan(p_mm), 255, np.clip(np.round(np.sqrt(np.maximum(p_mm, 0)) * 30), 0, 254)).astype(np.uint8),
         "z500": encode_z500(z_m),
+        "zlines": contours.encode(z_m),
     }
 
 
-EXT = {"z500": ".d16.gz"}  # every other file is .u8.gz
+EXT = {"z500": ".d16.gz", "zlines": ".json.gz"}  # every other file is .u8.gz
 
 
 def write(out, prefix, codes):
@@ -162,6 +168,9 @@ def main():
         "hrrr": compare(hrrr, "HRRR", "hrrr_"),
         "hrrrcast": compare(hrrrcast, "HRRRCast", "hrrrcast_"),
     }
+    # every HRRRCast member, for the ensemble page; only once the ensemble mean above has all its hours
+    ens = ensemble.build(out, init, steps, len(y), len(x)) if meta["hrrrcast"]["n"] == steps or waited else {"n": 0}
+    meta["ens"] = {"run": init_s, "complete": ens["n"] == steps or waited, **ens}
     json.dump(meta, open(os.path.join(out, "meta.json"), "w"))
     print(f"built {item.id}: {len(times)} times, {sum(sizes.values()) / 1e6:.1f} MB")
 

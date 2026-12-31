@@ -8,3 +8,5 @@ pystac-client==0.9.1
 obstore==0.12.1
 obspec-utils==0.9.0
 pygrib==2.1.8
+metpy==1.7.1
+contourpy==1.4.0

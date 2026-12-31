@@ -29,7 +29,9 @@ values in the part of the map on screen and follows zoom and pan. Link to them w
 (add `&compare=diff` for the difference).
 
 Heights are stored to the nearest metre. An earlier version rounded them to 6 m, which caused fine diagonal
-stripes in the difference map.
+stripes in the difference map. The contour lines (not the colours, point values or difference maps) are
+smoothed with MetPy's `smooth_gaussian` in `scripts/contours.py`, the same way for every model; change `DEGREE`
+there for more or less smoothing.
 
 Nested-EAGLE has no dewpoint output, so 2 m dewpoint is derived from its 2 m specific humidity and surface
 pressure. Heat index uses the NWS formula and is computed the same way for every model, from 2 m air
@@ -37,8 +39,27 @@ temperature and dewpoint (for HRRR, from its own 2 m dewpoint, averaged onto the
 
 A GitHub Action checks Planetary Computer every hour. When a newer run is out, it downloads that run's
 fields (about 330 MB read), plus the matching HRRR fields (about 32 MB read, by byte range, from NOAA's
-HRRR archive on AWS) and HRRRCast fields (about 70 MB, by byte range, from NOAA GSL's bucket), packs them into `site/data/` (about 25 MB) and redeploys
+HRRR archive on AWS) and HRRRCast fields (about 70 MB, by byte range, from NOAA GSL's bucket), packs them into `site/data/` (about 35 MB, plus the ensemble page's data below) and redeploys
 the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows the page in a frame.
+
+## HRRRCast ensemble page
+
+`site/ensemble.html` shows all 18 HRRRCast members, for the same run as the main page. **Ensemble members** maps any
+metric (the main page's six, plus composite reflectivity) as the mean, lowest, highest or spread (standard deviation)
+of the members, or one member at a time. **Probabilities** maps HRRRCast's published chances of 6-hour precipitation
+above 0.5, 1, 2, 3 and 5 in, of reflectivity above 10 to 50 dBZ, and of 2 m temperature below 32 °F (the only
+temperature limit it publishes). Clicking the map draws a box plot of the 18 members
+there (lowest, 25th percentile, median, mean, 75th percentile, highest), for the selected hour and for every hour.
+Links: `ensemble.html?field=z&show=sd&hour=24` (fields `t d h p a z r`; show `mean min max sd`) and
+`ensemble.html?view=prob&field=r` (fields `p r t`).
+
+The published probabilities are neighbourhood probabilities. Compared with the members, they match (to 0.03%) the
+share of members with any 3 km point within 18 km over the limit, smoothed with a 36 km Gaussian. They are therefore
+often higher than the share of members over the limit at the point itself; the page shows both. HRRRCast's published
+"mean" reflectivity is a probability-matched mean; the page uses the plain mean, which agrees with the box plot.
+
+This data is large: about 1.7 GB read and 320 MB written per run (GitHub Pages allows 1 GB per site). Visitors
+download only what they open: 1 to 4 MB per map, about 0.1 MB per clicked area.
 
 ## Files
 
@@ -49,6 +70,8 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 | `site/data/meta.json`, `*.u8.gz` | The current run: `t2m` (2 m air temperature), `d2m` (2 m dewpoint), `hi` (heat index), `tp`, `z500` (`z500.d16.gz`, to the nearest metre, fetched only when a visitor opens the 500 mb view; format in `scripts/build.py`). Made by `scripts/build.py` on every update; not committed. |
 | `site/data/hrrr_*.u8.gz`, `hrrr_z500.d16.gz` | The matching HRRR fields (the same five), same formats and grid, times 0 to 48 hours. Not committed. |
 | `site/data/hrrrcast_*` | The same five fields from the matching HRRRCast ensemble-mean run, when there is one. Not committed. |
+| `site/ensemble.html`, `site/data/ens/` | The HRRRCast ensemble page and its data (not committed; format in `scripts/ensemble.py`). |
+| `scripts/ensemble.py` | Reads all 18 members and the probabilities, and writes the ensemble page's data. |
 | `scripts/build.py` | Finds the newest run and writes the data files. |
 | `scripts/hrrrcast.py` | Reads the HRRRCast ensemble mean with `hrrr.read`: same grid, same GRIB2 layout, different address. |
 | `scripts/hrrr.py` | Reads HRRR onto the page's grid. Nested-EAGLE's 6 km grid is the HRRR 3 km grid coarsened by 2, so each square is the average of a 2×2 block of HRRR squares, with no interpolation. Decodes GRIB2 with `pygrib`. |
@@ -61,7 +84,7 @@ the page on GitHub Pages. Nothing runs on the WordPress server; WordPress shows 
 
 1. Create a GitHub repository (for example under the EPIC organization) and push this folder to its `main` branch.
 2. In the repository: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. **Actions → Update Nested-EAGLE page → Run workflow.** After 2 to 3 minutes the page is live at
+3. **Actions → Update Nested-EAGLE page → Run workflow.** After several minutes the page is live at
    `https://<owner>.github.io/<repository>/`; the address also shows on the run's summary.
 4. In WordPress, add a **Custom HTML** block to the page and paste `wordpress-embed.html`, with both
    `PAGES_URL` replaced by that address (no trailing slash). The frame sizes itself to the map page.
@@ -99,4 +122,4 @@ cd site && python -m http.server 8000     # then open http://localhost:8000
   itself once a day to prevent that; if it is ever paused anyway, use **Actions → Enable workflow**.
 - Actions minutes: unlimited for a public repository; about 1,000 a month for a private one.
 - Temperature, dewpoint and heat index are stored to the nearest 1 °F; precipitation on a square-root scale (finer for small amounts);
-  500 mb height to the nearest metre (it was 6 m, which striped the difference map). The page contours heights every 60 m on a smoothed half-resolution copy.
+  500 mb height to the nearest metre (it was 6 m, which striped the difference map).

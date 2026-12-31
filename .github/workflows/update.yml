@@ -40,7 +40,7 @@ jobs:
             https://planetarycomputer.microsoft.com/api/stac/v1/search | jq -r '.features[0].id // empty')
           meta=$(curl -sf "${{ steps.pages.outputs.base_url }}/data/meta.json" || true)
           live=$(echo "$meta" | jq -r '.id // empty' 2>/dev/null || true)
-          hrrr_done=$(echo "$meta" | jq -r '(.hrrr.complete // false) and (.hrrrcast.complete != false)' 2>/dev/null || echo false)
+          hrrr_done=$(echo "$meta" | jq -r '(.hrrr.complete // false) and (.hrrrcast.complete != false) and (.ens.complete != false)' 2>/dev/null || echo false)
           echo "newest run: ${newest:-unknown}; live page: ${live:-none}; HRRR and HRRRCast complete: $hrrr_done"
           if [ "${{ github.event_name }}" = "schedule" ] && { [ -z "$newest" ] || { [ "$newest" = "$live" ] && [ "$hrrr_done" = "true" ]; }; }; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
